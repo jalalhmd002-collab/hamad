@@ -13,8 +13,19 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="سجل العائلة" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link id="app-apple-icon" rel="apple-touch-icon" href="./icon.svg" />
+  <script>
+    (function() {
+      try {
+        var savedIcon = localStorage.getItem('app_custom_icon_v1');
+        if (savedIcon) {
+          var fav = document.getElementById('app-favicon');
+          if (fav) fav.href = savedIcon;
+        }
+      } catch(e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css" />
   <script>
     if (window.tailwind) {
@@ -85,7 +96,7 @@
       <!-- Menu Header -->
       <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-sky-600 text-white font-medium flex items-center justify-center text-xs shadow-xs">JH</div>
+          <div id="jh-menu-logo-badge" class="w-8 h-8 rounded-lg bg-sky-600 text-white font-medium flex items-center justify-center text-xs shadow-xs overflow-hidden">JH</div>
           <div>
             <h3 class="text-sm font-medium text-slate-900">القائمة الرئيسية والتنقل</h3>
             <p class="text-[11px] text-slate-500">اختر القسم أو الأداة المطلوبة</p>
@@ -183,11 +194,11 @@
             <span>أدوات العرض والتخصيص</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-            <!-- Welcome message -->
-            <button id="btn-menu-welcome-action" type="button"
+            <!-- Program Icon Modal Trigger -->
+            <button id="btn-menu-app-icon" type="button"
               class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
-              <span>💬</span>
-              <span>رسالة الترحيب</span>
+              <span>🖼️</span>
+              <span>أيقونة البرنامج</span>
             </button>
             <!-- Theme toggle -->
             <button id="btn-menu-theme-toggle" type="button"
@@ -1081,6 +1092,86 @@
       <div class="flex justify-end gap-2">
         <button id="mda-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs hover:bg-slate-300">إلغاء</button>
         <button id="mda-save" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 text-white text-xs hover:bg-emerald-600">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: APP ICON & LOGO CUSTOMIZATION -->
+  <div id="modal-app-icon" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="app-icon-title">
+    <div class="app-modal-panel bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 transition-all">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 border border-sky-200 flex items-center justify-center text-base">🖼️</div>
+          <div>
+            <h3 id="app-icon-title" class="text-sm sm:text-base font-medium text-slate-900">أيقونة وشعار البرنامج</h3>
+            <p class="text-[11px] text-slate-500">تخصيص أيقونة التبويب (Favicon) وشعار الواجهة</p>
+          </div>
+        </div>
+        <button id="btn-close-app-icon" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-700 text-lg cursor-pointer">×</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4">
+        <!-- Live Preview Card -->
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col items-center justify-center gap-3">
+          <div class="relative">
+            <div id="app-icon-preview-box" class="w-20 h-20 rounded-2xl border-2 border-dashed border-sky-400 bg-white shadow-md flex items-center justify-center overflow-hidden p-1 transition-all">
+              <!-- Default JH icon fallback -->
+              <div id="app-icon-preview-default" class="w-full h-full rounded-xl bg-slate-900 text-sky-400 font-bold flex flex-col items-center justify-center text-xs shadow-inner select-none">
+                <svg class="w-7 h-7 text-sky-400 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span class="text-[10px] text-white font-medium">JH</span>
+              </div>
+              <!-- Custom image preview element -->
+              <img id="app-icon-preview-img" src="" alt="معاينة الأيقونة" class="hidden w-full h-full object-contain rounded-xl" />
+            </div>
+          </div>
+          <div class="text-center">
+            <p id="app-icon-preview-status" class="text-xs font-medium text-slate-700">الأيقونة الافتراضية للبرنامج (JH)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">ستظهر في تبويب المتصفح وأعلى الصفحة والقائمة الرئيسية</p>
+          </div>
+        </div>
+
+        <!-- File Upload Section -->
+        <div>
+          <input type="file" id="app-icon-file-input" accept="image/png, image/jpeg, image/jpg, image/svg+xml, image/x-icon, image/vnd.microsoft.icon, image/webp" class="hidden" />
+          <button id="btn-app-icon-choose" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 shadow-xs transition cursor-pointer">
+            <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>اختيار ملف / إضافة صورة من الجهاز</span>
+          </button>
+          <p class="text-[10px] text-slate-400 text-center mt-1.5">
+            الصيغ المدعومة: PNG, JPG, SVG, ICO (الحجم الموصى به: مربع 1:1)
+          </p>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <!-- Reset to default button -->
+        <button id="btn-app-icon-reset" type="button"
+          class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-normal flex items-center gap-1.5 transition cursor-pointer shadow-xs">
+          <span>🔄</span>
+          <span>إعادة الأيقونة الافتراضية (JH)</span>
+        </button>
+
+        <!-- Action buttons: Cancel & Save -->
+        <div class="flex items-center gap-2">
+          <button id="btn-app-icon-cancel" type="button"
+            class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-normal transition cursor-pointer shadow-xs">
+            إلغاء
+          </button>
+          <button id="btn-app-icon-save" type="button"
+            class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shadow-xs">
+            <span>💾</span>
+            <span>حفظ</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

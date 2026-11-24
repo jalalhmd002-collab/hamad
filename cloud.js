@@ -900,6 +900,11 @@
       if (saved.welcomeSettings && typeof saved.welcomeSettings === 'object') {
         state.welcomeSettings = saved.welcomeSettings;
       }
+      if (saved.appIcon) {
+        state.appIcon = saved.appIcon;
+        try { localStorage.setItem('app_custom_icon_v1', saved.appIcon); } catch(e) {}
+        if (typeof applyAppIcon === 'function') applyAppIcon(saved.appIcon);
+      }
       if (saved.maps) {
         const mapTargets = { rel: MAP_REL, housingType: MAP_HOUSING_TYPE, tenure: MAP_TENURE, housingNat: MAP_HOUSING_NAT, housingCond: MAP_HOUSING_COND, aidType: MAP_AID_TYPE, eduLevel: MAP_EDU_LEVEL, enrolled: MAP_ENROLLED, diffCat: MAP_DIFF_CAT };
         Object.entries(saved.maps).forEach(([k, v]) => { if (mapTargets[k] && v) { Object.keys(mapTargets[k]).forEach(dk => delete mapTargets[k][dk]); Object.assign(mapTargets[k], v); } });
@@ -974,6 +979,7 @@
         specs: state.specs,
         diffs: state.diffs,
         welcomeSettings: state.welcomeSettings,
+        appIcon: state.appIcon || (typeof localStorage !== 'undefined' ? localStorage.getItem('app_custom_icon_v1') : null),
         maps: {
           rel: MAP_REL, housingType: MAP_HOUSING_TYPE, tenure: MAP_TENURE,
           housingNat: MAP_HOUSING_NAT, housingCond: MAP_HOUSING_COND,

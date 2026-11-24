@@ -224,6 +224,199 @@
       }
     }
 
+    // =========================================================================
+    // إدارة أيقونة وشعار البرنامج المخصص (Custom App Icon & Favicon)
+    // =========================================================================
+    const STORAGE_APP_ICON_KEY = 'app_custom_icon_v1';
+    let pendingAppIconData = null;
+
+    function getSavedAppIcon() {
+      try {
+        return localStorage.getItem(STORAGE_APP_ICON_KEY) || (typeof state === 'object' && state ? state.appIcon : null) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyAppIcon(iconUrl) {
+      // 1. Favicon in browser tab
+      const targetFavicon = iconUrl || './icon.svg';
+      let fav = document.getElementById('app-favicon') || document.querySelector("link[rel*='icon']");
+      if (fav) {
+        fav.href = targetFavicon;
+      } else {
+        fav = document.createElement('link');
+        fav.id = 'app-favicon';
+        fav.rel = 'icon';
+        fav.href = targetFavicon;
+        document.head.appendChild(fav);
+      }
+      const appleFav = document.getElementById('app-apple-icon') || document.querySelector("link[rel='apple-touch-icon']");
+      if (appleFav) {
+        appleFav.href = targetFavicon;
+      }
+
+      // 2. Program Logo in Header Button
+      const headerBtn = document.getElementById('btn-jh-logo');
+      if (headerBtn) {
+        if (iconUrl) {
+          headerBtn.innerHTML = `<img src="${iconUrl}" alt="شعار البرنامج" class="w-full h-full object-cover rounded-[10px]" />`;
+          headerBtn.classList.add('overflow-hidden', 'p-0.5');
+        } else {
+          headerBtn.innerHTML = 'JH';
+          headerBtn.classList.remove('overflow-hidden', 'p-0.5');
+        }
+      }
+
+      // 3. Program Logo in Navigation Drawer Menu
+      const menuBadge = document.getElementById('jh-menu-logo-badge');
+      if (menuBadge) {
+        if (iconUrl) {
+          menuBadge.innerHTML = `<img src="${iconUrl}" alt="شعار البرنامج" class="w-full h-full object-cover rounded-lg" />`;
+          menuBadge.classList.remove('bg-sky-600', 'text-white');
+        } else {
+          menuBadge.innerHTML = 'JH';
+          menuBadge.classList.add('bg-sky-600', 'text-white');
+        }
+      }
+    }
+
+    function updateAppIconPreview(iconUrl, fileName = null) {
+      const defaultBadge = document.getElementById('app-icon-preview-default');
+      const previewImg = document.getElementById('app-icon-preview-img');
+      const statusText = document.getElementById('app-icon-preview-status');
+      if (iconUrl) {
+        if (previewImg) {
+          previewImg.src = iconUrl;
+          previewImg.classList.remove('hidden');
+        }
+        if (defaultBadge) defaultBadge.classList.add('hidden');
+        if (statusText) {
+          statusText.textContent = fileName ? `الصورة المحددة: ${fileName}` : 'أيقونة البرنامج الحالية المخصصة';
+        }
+      } else {
+        if (previewImg) {
+          previewImg.src = '';
+          previewImg.classList.add('hidden');
+        }
+        if (defaultBadge) defaultBadge.classList.remove('hidden');
+        if (statusText) {
+          statusText.textContent = 'الأيقونة الافتراضية للبرنامج (JH)';
+        }
+      }
+    }
+
+    function openAppIconModal() {
+      const currentIcon = getSavedAppIcon();
+      pendingAppIconData = currentIcon;
+      updateAppIconPreview(currentIcon);
+      const fileInput = document.getElementById('app-icon-file-input');
+      if (fileInput) fileInput.value = '';
+      openModalEl('modal-app-icon');
+    }
+
+    function closeAppIconModal() {
+      pendingAppIconData = null;
+      closeModalEl('modal-app-icon');
+    }
+
+    function processAppIconFile(file) {
+      if (!file) return;
+      const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/webp'];
+      const ext = (file.name || '').split('.').pop().toLowerCase();
+      if (!validTypes.includes(file.type) && !['png', 'jpg', 'jpeg', 'svg', 'ico', 'webp'].includes(ext)) {
+        showToast('يرجى اختيار ملف صورة صالح (PNG, JPG, SVG, ICO)', 'error');
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        showToast('حجم الصورة كبير جداً؛ يرجى اختيار صورة أقل من 3 ميغابايت', 'error');
+        return;
+      }
+      const isSvg = file.type === 'image/svg+xml' || ext === 'svg';
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const rawUrl = e.target.result;
+        if (isSvg) {
+          pendingAppIconData = rawUrl;
+          updateAppIconPreview(rawUrl, file.name);
+          return;
+        }
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const maxDim = 256;
+            const w = img.naturalWidth || img.width;
+            const h = img.naturalHeight || img.height;
+            if (w <= maxDim && h <= maxDim && file.size < 120 * 1024) {
+              pendingAppIconData = rawUrl;
+              updateAppIconPreview(rawUrl, file.name);
+              return;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = maxDim;
+            canvas.height = maxDim;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, maxDim, maxDim);
+            const scale = Math.min(maxDim / w, maxDim / h);
+            const nw = w * scale;
+            const nh = h * scale;
+            const dx = (maxDim - nw) / 2;
+            const dy = (maxDim - nh) / 2;
+            ctx.drawImage(img, dx, dy, nw, nh);
+            const optimizedUrl = canvas.toDataURL('image/png');
+            pendingAppIconData = optimizedUrl;
+            updateAppIconPreview(optimizedUrl, file.name);
+          } catch(err) {
+            pendingAppIconData = rawUrl;
+            updateAppIconPreview(rawUrl, file.name);
+          }
+        };
+        img.onerror = function() {
+          pendingAppIconData = rawUrl;
+          updateAppIconPreview(rawUrl, file.name);
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveAppIconChoice() {
+      try {
+        if (pendingAppIconData) {
+          localStorage.setItem(STORAGE_APP_ICON_KEY, pendingAppIconData);
+          if (typeof state === 'object' && state) state.appIcon = pendingAppIconData;
+          applyAppIcon(pendingAppIconData);
+          showToast('تم تحديث وحفظ أيقونة وشعار البرنامج بنجاح', 'success');
+        } else {
+          localStorage.removeItem(STORAGE_APP_ICON_KEY);
+          if (typeof state === 'object' && state) state.appIcon = null;
+          applyAppIcon(null);
+          showToast('تم اعتماد الأيقونة الافتراضية (JH)', 'info');
+        }
+        if (typeof saveStateToStorage === 'function') {
+          saveStateToStorage().catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Error saving app icon:', err);
+      }
+      closeAppIconModal();
+    }
+
+    function resetAppIconChoice() {
+      pendingAppIconData = null;
+      try {
+        localStorage.removeItem(STORAGE_APP_ICON_KEY);
+        if (typeof state === 'object' && state) state.appIcon = null;
+        applyAppIcon(null);
+        if (typeof saveStateToStorage === 'function') {
+          saveStateToStorage().catch(() => {});
+        }
+      } catch(err) {}
+      updateAppIconPreview(null);
+      showToast('تمت استعادة الأيقونة الافتراضية (JH) بنجاح', 'success');
+      closeAppIconModal();
+    }
+
     function openWelcomeModal(customMsg = null) {
       if (welcomeAutoCloseTimer) { clearTimeout(welcomeAutoCloseTimer); welcomeAutoCloseTimer = null; }
       return;
@@ -3002,6 +3195,21 @@ function getFilteredPrisoners() {
       document.querySelectorAll('.menu-nav-btn[data-nav-target]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.navTarget));
       });
+      document.getElementById('btn-menu-app-icon')?.addEventListener('click', () => {
+        closeJhMenu();
+        openAppIconModal();
+      });
+      document.getElementById('btn-close-app-icon')?.addEventListener('click', closeAppIconModal);
+      document.getElementById('btn-app-icon-cancel')?.addEventListener('click', closeAppIconModal);
+      document.getElementById('btn-app-icon-choose')?.addEventListener('click', () => {
+        document.getElementById('app-icon-file-input')?.click();
+      });
+      document.getElementById('app-icon-file-input')?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) processAppIconFile(file);
+      });
+      document.getElementById('btn-app-icon-save')?.addEventListener('click', saveAppIconChoice);
+      document.getElementById('btn-app-icon-reset')?.addEventListener('click', resetAppIconChoice);
       document.getElementById('btn-menu-welcome-action')?.addEventListener('click', () => {
         closeJhMenu();
         openWelcomeModal();
@@ -4467,6 +4675,12 @@ function getFilteredPrisoners() {
         initTheme();
       } catch (err) {
         console.error('Error in initTheme:', err);
+      }
+
+      try {
+        applyAppIcon(getSavedAppIcon());
+      } catch (err) {
+        console.error('Error in applyAppIcon:', err);
       }
 
       try {
