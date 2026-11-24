@@ -1,0 +1,20 @@
+{
+  "name": "سجل العائلة التفاعلي",
+  "short_name": "سجل العائلة",
+  "description": "سجل الأسر والأفراد التفاعلي — قاعدة البيانات الشاملة",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#202022",
+  "theme_color": "#202022",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
