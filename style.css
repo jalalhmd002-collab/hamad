@@ -2081,3 +2081,29 @@ html.dark .pris-table th:last-child {
   z-index: 25 !important;
   background: #18181b !important;
 }
+
+/* =========================================================================
+   Welcome Message & Header Admin Indicator Styling
+   ========================================================================= */
+#welcomeMessageText {
+  color: #059669 !important;
+  font-weight: 700 !important;
+  font-size: 1.15rem !important;
+  line-height: 1.8 !important;
+}
+html.dark #welcomeMessageText,
+[data-theme="dark"] #welcomeMessageText {
+  color: #34d399 !important;
+}
+#adminWelcomeTextarea {
+  color: #059669 !important;
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+}
+html.dark #adminWelcomeTextarea,
+[data-theme="dark"] #adminWelcomeTextarea {
+  color: #34d399 !important;
+}
+#headerAdminIndicator {
+  letter-spacing: 0.02em;
+}

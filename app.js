@@ -13,9 +13,21 @@
 
     function updateThemeUI(mode, isDark) {
       const modeConfigs = {
-        auto: { icon: '⚙️', text: 'تلقائي', title: 'المظهر: تلقائي (يتبع النظام)' },
-        light: { icon: '☀️', text: 'نهاري', title: 'المظهر: نهاري' },
-        dark: { icon: '🌙', text: 'ليلي', title: 'المظهر: ليلي (رمادي دافئ)' }
+        auto: {
+          icon: '<svg class="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+          text: 'تلقائي',
+          title: 'المظهر: تلقائي (يتبع النظام)'
+        },
+        light: {
+          icon: '<svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>',
+          text: 'نهاري',
+          title: 'المظهر: نهاري'
+        },
+        dark: {
+          icon: '<svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+          text: 'ليلي',
+          title: 'المظهر: ليلي (رمادي دافئ)'
+        }
       };
       const cfg = modeConfigs[mode] || modeConfigs.auto;
 
@@ -23,13 +35,13 @@
       const btn = document.getElementById('btn-theme-toggle');
       if (btn) btn.title = cfg.title;
       const iconEl = document.getElementById('themeToggleIcon');
-      if (iconEl) iconEl.textContent = cfg.icon;
+      if (iconEl) iconEl.innerHTML = cfg.icon;
       const textEl = document.getElementById('themeToggleText');
       if (textEl) textEl.textContent = cfg.text;
 
       // Drawer menu button
       const drawerIcon = document.getElementById('drawerThemeIcon');
-      if (drawerIcon) drawerIcon.textContent = cfg.icon;
+      if (drawerIcon) drawerIcon.innerHTML = cfg.icon;
       const drawerText = document.getElementById('drawerThemeText');
       if (drawerText) drawerText.textContent = cfg.text;
     }
@@ -419,7 +431,14 @@
 
     function openWelcomeModal(customMsg = null) {
       if (welcomeAutoCloseTimer) { clearTimeout(welcomeAutoCloseTimer); welcomeAutoCloseTimer = null; }
-      return;
+      const msg = customMsg !== null ? customMsg : (state.welcomeSettings?.message || '');
+      if (!msg) return;
+      const el = document.getElementById('welcomeMessageText');
+      if (el) el.textContent = msg;
+      openModalEl('welcomeModal');
+      welcomeAutoCloseTimer = setTimeout(() => {
+        closeModalEl('welcomeModal');
+      }, 30000);
     }
 
     function calcAgeFromDob(dobStr) {
