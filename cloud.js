@@ -710,7 +710,7 @@
       aPage: 1,
       sPage: 1, ePage: 1, hPage: 1, wPage: 1, womPage: 1, decPage: 1, injPage: 1, prisPage: 1, orpPage: 1,
       orpWomanFilter: null,
-      pageSize: 30,
+      pageSize: 20,
       charts: {}
     };
     window.state = state;
@@ -913,6 +913,7 @@
       migrateBranchesAndDob();
       refreshAllAges();
       reconcileLegacyData();
+      if (typeof deduplicateIndividualsState === 'function') deduplicateIndividualsState();
       updateModBadge();
     }
 

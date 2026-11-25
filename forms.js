@@ -115,6 +115,12 @@
         (indNid && (x.nationalId || x.idNum || x.nid || '').trim() === indNid)
       );
       if (!injRec) return '';
+      if (injRec.isHealed) {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-semibold shrink-0">تم الشفاء</span>';
+      }
+      if (injRec.isFreed) {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-semibold shrink-0">محرر</span>';
+      }
       const st = (injRec.status || injRec.state || 'مصاب').trim();
       const cls = st === 'أسير'
         ? 'bg-purple-50 text-purple-700 border-purple-200'
@@ -540,6 +546,7 @@
 
     function createMemberRowHTML(m = {}) {
       const isHeadRow = (m.relation !== undefined && m.relation !== null && m.relation !== '' && Number(m.relation) === 0);
+      const curRel = (m.relation !== undefined && m.relation !== null && m.relation !== '') ? m.relation : 2;
       return `<div class="member-row p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 relative" data-ind-id="${escapeHtml(m.id || '')}">
         <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
           <span class="text-xs text-blue-800">بيانات فرد</span>
@@ -548,7 +555,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div><label class="text-[11px]">الاسم رباعي *</label><input data-m="fullName" value="${escapeHtml(m.fullName || '')}" required class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" /></div>
           <div><label class="text-[11px]">رقم الهوية</label><input data-m="nationalId" value="${escapeHtml(m.nationalId || '')}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs num" /></div>
-          <div><label class="text-[11px]">العلاقة برب الأسرة</label><select data-m="relation" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">${buildOptions(MAP_REL, m.relation ?? 2, 'اختر')}</select></div>
+          <div><label class="text-[11px]">العلاقة برب الأسرة</label><select data-m="relation" data-prev-rel="${escapeHtml(curRel)}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">${buildOptions(MAP_REL, curRel, 'اختر')}</select></div>
           <div><label class="text-[11px]">الجنس</label><select data-m="gender" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"><option value="1" ${m.gender == 1 ? 'selected' : ''}>ذكر</option><option value="2" ${m.gender == 2 ? 'selected' : ''}>أنثى</option></select></div>
           <div><label class="text-[11px]">الحالة الاجتماعية</label><select data-m="marital" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">${buildOptions(MAP_MARITAL, normalizeMaritalValue(m.marital, m.relation), 'اختر')}</select></div>
           <div><label class="text-[11px]">تاريخ الميلاد</label><input type="date" data-m="dob" value="${escapeHtml(m.dob || '')}" class="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs num" /></div>
@@ -730,6 +737,9 @@
             const row = e.target.closest('.member-row');
             const isHead = e.target.value === '0';
             row.querySelectorAll('.member-abroad-field').forEach(el => el.classList.toggle('hidden', isHead));
+            if (!isHead && e.target.value !== '') {
+              e.target.dataset.prevRel = e.target.value;
+            }
           }
         });
       } else if (type === 'special') {
@@ -870,7 +880,7 @@
           <div><label class="text-xs">رقم الاستمارة *</label><select name="formNo" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${formNoOptions}</select></div>
           <div><label class="text-xs">الفرع</label><div class="flex items-center gap-1 mt-1"><select name="branch" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">${buildOptions(state.branches, d.branch || '', '— تلقائي من الأسرة / اختر —')}</select><button type="button" data-inline-add="branches" class="admin-only px-2 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-normal whitespace-nowrap shrink-0 cursor-pointer">+ إضافة</button></div></div>
           <div><label class="text-xs">رقم الهوية</label><input name="nationalId" value="${escapeHtml(d.nationalId)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
-          <div><label class="text-xs">العلاقة</label><select name="relation" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${buildOptions(MAP_REL, d.relation, 'اختر')}</select></div>
+          <div><label class="text-xs">العلاقة</label><select name="relation" data-prev-rel="${escapeHtml(d.relation ?? 2)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${buildOptions(MAP_REL, d.relation, 'اختر')}</select></div>
           <div><label class="text-xs">رقم الجوال</label><input name="mobile" value="${escapeHtml(d.mobile || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
           <div class="sm:col-span-2"><label class="text-xs">الاسم رباعي *</label><input name="fullName" value="${escapeHtml(d.fullName)}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="text-xs">الجنس</label><select name="gender" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm"><option value="1" ${d.gender == 1 ? 'selected' : ''}>ذكر</option><option value="2" ${d.gender == 2 ? 'selected' : ''}>أنثى</option></select></div>
@@ -948,23 +958,27 @@
       } else if (type === 'injured') {
         fields.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
         title.textContent = item ? 'تعديل سجل (مصاب / مريض)' : 'إضافة مصاب / مريض';
-        const nextRecNo = Math.max(0, ...(state.injured || []).map(m => Number(m.recNo) || 0)) + 1;
+        const injCount = (state.injured || []).filter(m => !normalizeArabic(m.status || m.state || '').includes('اسير')).length;
+        const nextRecNo = injCount + 1;
         const d = item || { recNo: nextRecNo, status: 'مصاب', name: '', nationalId: '', date: '', place: '', desc: '' };
+        const displayRecNo = (item && item.id) ? (d.recNo || nextRecNo) : nextRecNo;
         fields.innerHTML = `
-          <div><label class="text-xs">الرقم</label><input name="recNo" value="${escapeHtml(d.recNo || nextRecNo)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
+          <div><label class="text-xs font-semibold">الرقم (تسلسلي تلقائي)</label><input name="recNo" value="${escapeHtml(displayRecNo)}" readonly tabindex="-1" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed select-none text-sm num" /></div>
           <div><label class="text-xs">الحالة *</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${['مصاب', 'مريض'].map(opt => `<option value="${opt}" ${(d.status || 'مصاب').trim() === opt ? 'selected' : ''}>${opt}</option>`).join('')}</select></div>
           <div class="sm:col-span-2"><label class="text-xs">الاسم رباعي *</label><input name="name" value="${escapeHtml(d.name || '')}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="text-xs">رقم الهوية</label><input name="nationalId" value="${escapeHtml(d.nationalId || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
           <div><label class="text-xs">تاريخ الإصابة</label><input name="date" value="${escapeHtml(d.date || '')}" placeholder="YYYY-MM-DD" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
-          <div class="sm:col-span-2"><label class="text-xs">مكان الإصابة</label><input name="place" value="${escapeHtml(d.place || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs">مكان الإصابة</label><input name="place" value="${escapeHtml(d.place || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div class="sm:col-span-2"><label class="text-xs">وصف الإصابة / المرض</label><textarea name="desc" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${escapeHtml(d.desc || '')}</textarea></div>`;
       } else if (type === 'prisoner') {
         fields.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
         title.textContent = item ? 'تعديل سجل أسير' : 'إضافة أسير';
-        const nextRecNo = Math.max(0, ...(state.injured || []).map(m => Number(m.recNo) || 0)) + 1;
+        const prisCount = (state.injured || []).filter(m => normalizeArabic(m.status || m.state || '').includes('اسير')).length;
+        const nextRecNo = prisCount + 1;
         const d = item || { recNo: nextRecNo, status: 'أسير', name: '', nationalId: '', date: '', place: '', desc: '' };
+        const displayRecNo = (item && item.id) ? (d.recNo || nextRecNo) : nextRecNo;
         fields.innerHTML = `
-          <div><label class="text-xs">الرقم</label><input name="recNo" value="${escapeHtml(d.recNo || nextRecNo)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
+          <div><label class="text-xs font-semibold">الرقم (تسلسلي تلقائي)</label><input name="recNo" value="${escapeHtml(displayRecNo)}" readonly tabindex="-1" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed select-none text-sm num" /></div>
           <div><label class="text-xs">الحالة *</label><input type="hidden" name="status" value="أسير" /><input type="text" value="أسير" readonly disabled class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 bg-purple-50 text-purple-800 text-sm" /></div>
           <div class="sm:col-span-2"><label class="text-xs">الاسم رباعي *</label><input name="name" value="${escapeHtml(d.name || '')}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="text-xs">رقم الهوية</label><input name="nationalId" value="${escapeHtml(d.nationalId || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
