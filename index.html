@@ -19,11 +19,7 @@
   <script>
     (function() {
       try {
-        var savedIcon = localStorage.getItem('app_custom_icon_v1');
-        if (savedIcon) {
-          var fav = document.getElementById('app-favicon');
-          if (fav) fav.href = savedIcon;
-        }
+        localStorage.removeItem('app_custom_icon_v1');
       } catch(e) {}
     })();
   </script>
@@ -114,7 +110,14 @@
             <p class="text-[11px] text-slate-500">اختر القسم أو الأداة المطلوبة</p>
           </div>
         </div>
-        <button id="btn-close-jh-menu" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-700 text-lg cursor-pointer">×</button>
+        <div class="flex items-center gap-2">
+          <!-- شارة وضع المدير في رأس القائمة -->
+          <div id="roleStatusBadge" class="hidden admin-only items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-emerald-300 bg-emerald-50 text-[11px] font-medium text-emerald-800 shadow-2xs">
+            <span id="roleStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="roleStatusText">وضع المدير</span>
+          </div>
+          <button id="btn-close-jh-menu" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-700 text-lg cursor-pointer">×</button>
+        </div>
       </div>
 
       <!-- Menu Body (Scrollable) -->
@@ -289,15 +292,9 @@
 
         <!-- قسم الإدارة والتحكم -->
         <div class="space-y-2 pt-1 border-t border-slate-100">
-          <div class="flex items-center justify-between px-1">
-            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <svg class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z"/></svg>
-              <span>لوحة الإدارة والتحكم</span>
-            </div>
-            <div id="roleStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-slate-200 bg-white text-[11px] text-slate-700">
-              <span id="roleStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span id="roleStatusText">مستخدم</span>
-            </div>
+          <div class="flex items-center gap-1.5 px-1 text-[11px] font-medium text-slate-500">
+            <svg class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z"/></svg>
+            <span>لوحة الإدارة والتحكم</span>
           </div>
 
           <!-- When User (not admin) -->
@@ -316,36 +313,32 @@
 
           <!-- When Admin -->
           <div class="admin-only space-y-1.5">
-            <button type="button" data-nav-target="approvals" id="btn-menu-approvals"
-              class="menu-nav-btn w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-medium flex items-center justify-between transition cursor-pointer shadow-xs">
-              <span class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 border border-amber-300/80 flex items-center justify-center shrink-0 shadow-2xs">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>
+            <div class="grid grid-cols-2 gap-1.5">
+              <!-- زر الطلبات -->
+              <button type="button" data-nav-target="approvals" id="btn-menu-approvals"
+                class="menu-nav-btn w-full py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-medium flex items-center justify-between transition cursor-pointer shadow-xs">
+                <span class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-6 h-6 rounded-md bg-amber-100 text-amber-800 border border-amber-300/80 flex items-center justify-center shrink-0 shadow-2xs">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>
+                  </span>
+                  <span class="truncate font-medium text-xs sm:text-sm">الطلبات</span>
                 </span>
-                <span>الطلبات والاعتمادات</span>
-              </span>
-              <span id="menuApprovalsPendingBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] num font-medium">0</span>
-            </button>
+                <span id="menuApprovalsPendingBadge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] num font-medium shrink-0">0</span>
+              </button>
 
-            <!-- Program Icon Modal Trigger (Admin Only) -->
-            <button id="btn-menu-app-icon" type="button"
-              class="admin-only menu-nav-btn w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-medium flex items-center justify-between transition cursor-pointer shadow-xs">
-              <span class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 border border-sky-200/70 flex items-center justify-center shrink-0 shadow-2xs">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <!-- زر النسخ الاحتياطي -->
+              <button id="btn-menu-open-sync" type="button"
+                class="w-full py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-medium flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
+                <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300/80 flex items-center justify-center shrink-0 shadow-2xs">
+                  <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 </span>
-                <span>أيقونة وشعار البرنامج</span>
-              </span>
-            </button>
+                <span class="truncate font-medium text-xs sm:text-sm">النسخ الاحتياطي</span>
+              </button>
+            </div>
 
-            <button id="btn-menu-open-sync" type="button"
-              class="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-medium flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
-              <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span>النسخ الاحتياطي والتصدير</span>
-            </button>
-
+            <!-- زر خروج من وضع المدير بعرض كامل -->
             <button id="btn-exit-admin" type="button"
-              class="w-full py-1.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-normal flex items-center justify-center gap-1.5 transition cursor-pointer">
+              class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-normal flex items-center justify-center gap-1.5 transition cursor-pointer">
               <span>خروج من وضع المدير</span>
             </button>
           </div>
@@ -1035,24 +1028,39 @@
     </div>
   </div>
 
-  <!-- MODAL: WELCOME MESSAGE (NO QR CODE) -->
-  <div id="welcomeModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-4 modal-backdrop">
-    <div class="app-modal-panel accent-teal bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
-      <div class="bg-slate-50/90 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-base font-medium text-slate-900">رسالة ترحيبية وتنبيه عام</h3>
-        <button id="btn-welcome-close-x" type="button" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+  <!-- MODAL: WELCOME MESSAGE (MODERN CARD WITH 5S AUTO-CLOSE) -->
+  <div id="welcomeModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 sm:p-6 bg-slate-900/40 backdrop-blur-xs transition-opacity cursor-pointer select-none">
+    <div class="app-modal-panel relative bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-zinc-800 w-full max-w-md overflow-hidden p-6 sm:p-7 text-center space-y-4 cursor-pointer transform transition-all">
+      
+      <!-- Top Decorative Welcoming Icon Badge -->
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100 dark:from-emerald-950/40 dark:to-teal-900/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-xs">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
       </div>
-      <div class="p-5 space-y-4 text-center text-xs">
-        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40">
-          <p id="welcomeMessageText" class="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 leading-relaxed whitespace-pre-wrap"></p>
+
+      <!-- Welcome Title -->
+      <div class="space-y-1">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800 dark:text-zinc-100">أهلاً وسهلاً بكم</h3>
+        <p class="text-xs text-slate-500 dark:text-zinc-400">سجل عائلة حمد التفاعلي</p>
+      </div>
+
+      <!-- Welcome Message Box (Large, Bold, Green) -->
+      <div class="py-3.5 px-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/40">
+        <p id="welcomeMessageText" class="text-base sm:text-lg md:text-xl font-bold text-emerald-600 dark:text-emerald-400 leading-relaxed whitespace-pre-wrap"></p>
+      </div>
+
+      <!-- 5s Visual Countdown Progress Bar -->
+      <div class="space-y-2 pt-1">
+        <div class="w-full h-1.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+          <div id="welcomeProgressBar" class="h-full bg-emerald-500 rounded-full w-full"></div>
         </div>
+        <p class="text-[11px] text-slate-400 dark:text-zinc-500 flex items-center justify-center gap-1.5 select-none">
+          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>تغلق تلقائياً بعد 5 ثوانٍ • اضغط في أي مكان للمتابعة</span>
+        </p>
       </div>
-      <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex items-center justify-between">
-        <span class="text-[11px] text-slate-400 num">تُغلق تلقائياً خلال 30 ثانية</span>
-        <button id="btn-welcome-close" type="button" class="px-4 py-1.5 rounded-xl border border-emerald-500 text-emerald-700 hover:bg-emerald-50 text-xs cursor-pointer">إغلاق</button>
-      </div>
+
     </div>
   </div>
 
@@ -1181,85 +1189,7 @@
     </div>
   </div>
 
-  <!-- MODAL: APP ICON & LOGO CUSTOMIZATION -->
-  <div id="modal-app-icon" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="app-icon-title">
-    <div class="app-modal-panel bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 transition-all">
-      <!-- Modal Header -->
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-50 to-blue-50 text-sky-600 border border-sky-200 flex items-center justify-center shadow-xs"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
-          <div>
-            <h3 id="app-icon-title" class="text-sm sm:text-base font-medium text-slate-900">أيقونة وشعار البرنامج</h3>
-            <p class="text-[11px] text-slate-500">تخصيص أيقونة التبويب (Favicon) وشعار الواجهة</p>
-          </div>
-        </div>
-        <button id="btn-close-app-icon" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-700 text-lg cursor-pointer">×</button>
-      </div>
-
-      <!-- Modal Body -->
-      <div class="p-5 space-y-4">
-        <!-- Live Preview Card -->
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col items-center justify-center gap-3">
-          <div class="relative">
-            <div id="app-icon-preview-box" class="w-20 h-20 rounded-2xl border-2 border-dashed border-sky-400 bg-white shadow-md flex items-center justify-center overflow-hidden p-1 transition-all">
-              <!-- Default JH icon fallback -->
-              <div id="app-icon-preview-default" class="w-full h-full rounded-xl bg-slate-900 text-sky-400 font-bold flex flex-col items-center justify-center text-xs shadow-inner select-none">
-                <svg class="w-7 h-7 text-sky-400 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-                <span class="text-[10px] text-white font-medium">JH</span>
-              </div>
-              <!-- Custom image preview element -->
-              <img id="app-icon-preview-img" src="" alt="معاينة الأيقونة" class="hidden w-full h-full object-contain rounded-xl" />
-            </div>
-          </div>
-          <div class="text-center">
-            <p id="app-icon-preview-status" class="text-xs font-medium text-slate-700">الأيقونة الافتراضية للبرنامج (JH)</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">ستظهر في تبويب المتصفح وأعلى الصفحة والقائمة الرئيسية</p>
-          </div>
-        </div>
-
-        <!-- File Upload Section -->
-        <div>
-          <input type="file" id="app-icon-file-input" accept="image/png, image/jpeg, image/jpg, image/svg+xml, image/x-icon, image/vnd.microsoft.icon, image/webp" class="hidden" />
-          <button id="btn-app-icon-choose" type="button"
-            class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 shadow-xs transition cursor-pointer">
-            <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>اختيار ملف / إضافة صورة من الجهاز</span>
-          </button>
-          <p class="text-[10px] text-slate-400 text-center mt-1.5">
-            الصيغ المدعومة: PNG, JPG, SVG, ICO (الحجم الموصى به: مربع 1:1)
-          </p>
-        </div>
-      </div>
-
-      <!-- Modal Footer -->
-      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-        <!-- Reset to default button -->
-        <button id="btn-app-icon-reset" type="button"
-          class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-normal flex items-center gap-1.5 transition cursor-pointer shadow-xs">
-          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H3v5"/></svg>
-          <span>إعادة الأيقونة الافتراضية (JH)</span>
-        </button>
-
-        <!-- Action buttons: Cancel & Save -->
-        <div class="flex items-center gap-2">
-          <button id="btn-app-icon-cancel" type="button"
-            class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-normal transition cursor-pointer shadow-xs">
-            إلغاء
-          </button>
-          <button id="btn-app-icon-save" type="button"
-            class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shadow-xs">
-            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            <span>حفظ</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  
 
   <!-- GLOBAL FLOATING 3-DOTS MENU -->
   <div id="global-action-menu" class="hidden fixed z-[120] w-44 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-right"></div>

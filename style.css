@@ -1548,7 +1548,6 @@ body.is-admin #jh-nav-menu-panel #btn-menu-login-admin {
 
 body:not(.is-admin) #jh-nav-menu-panel .admin-only,
 body:not(.is-admin) #jh-nav-menu-panel #btn-menu-approvals,
-body:not(.is-admin) #jh-nav-menu-panel #btn-menu-app-icon,
 body:not(.is-admin) #jh-nav-menu-panel #btn-menu-open-sync,
 body:not(.is-admin) #jh-nav-menu-panel #btn-exit-admin {
   display: none !important;
@@ -1595,25 +1594,20 @@ body:not(.is-admin) #jh-nav-menu-panel .user-only {
 
 /* أدوات الإدارة عند تفعيل وضع المدير */
 body.is-admin #jh-nav-menu-panel .admin-only {
+  display: block !important;
+  margin-top: 0 !important;
+}
+#jh-nav-menu-panel .admin-only .grid.grid-cols-2 {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 0.45rem !important;
-  margin-top: 0 !important;
 }
-#jh-nav-menu-panel #btn-menu-approvals {
-  grid-column: span 2 !important;
-  min-height: 46px !important;
-  padding: 12px 14px !important;
-  font-size: 14.5px !important;
-  font-weight: 600 !important;
-  border-radius: 0.75rem !important;
-}
-#jh-nav-menu-panel #btn-menu-app-icon,
+#jh-nav-menu-panel #btn-menu-approvals,
 #jh-nav-menu-panel #btn-menu-open-sync {
   width: 100% !important;
-  min-height: 46px !important;
+  min-height: 44px !important;
   margin: 0 !important;
-  padding: 11px 6px !important;
+  padding: 10px 8px !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   display: inline-flex !important;
@@ -1624,30 +1618,24 @@ body.is-admin #jh-nav-menu-panel .admin-only {
   letter-spacing: -0.2px !important;
   border-radius: 0.75rem !important;
 }
+@media (min-width: 440px) {
+  #jh-nav-menu-panel #btn-menu-approvals,
+  #jh-nav-menu-panel #btn-menu-open-sync {
+    font-size: 13.5px !important;
+    padding: 11px 10px !important;
+  }
+}
 #jh-nav-menu-panel #btn-exit-admin {
-  grid-column: span 2 !important;
   width: 100% !important;
-  min-height: 40px !important;
-  margin: 0 !important;
-  padding: 10px 10px !important;
-  font-size: 13px !important;
+  min-height: 38px !important;
+  margin-top: 0.45rem !important;
+  padding: 8px 10px !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 0.25rem !important;
-  white-space: nowrap !important;
   border-radius: 0.75rem !important;
-}
-@media (min-width: 440px) {
-  #jh-nav-menu-panel #btn-menu-app-icon,
-  #jh-nav-menu-panel #btn-menu-open-sync {
-    font-size: 14px !important;
-    padding: 12px 10px !important;
-  }
-  #jh-nav-menu-panel #btn-exit-admin {
-    font-size: 13.5px !important;
-  }
 }
 #jh-nav-menu-panel #btn-menu-open-sync svg {
   width: 18px !important;
@@ -2126,11 +2114,30 @@ html.dark #adminWelcomeTextarea,
   letter-spacing: 0.02em;
 }
 
-/* أيقونة البرنامج في الوضع الليلي */
-html.dark #btn-menu-app-icon,
-html[data-theme="dark"] #btn-menu-app-icon,
-[data-theme="dark"] #btn-menu-app-icon {
-  background-color: rgba(14, 165, 233, 0.12) !important;
-  border-color: rgba(14, 165, 233, 0.3) !important;
-  color: #38bdf8 !important;
+
+
+/* شارة وضع المدير في رأس القائمة */
+body:not(.is-admin) #jh-nav-menu-panel #roleStatusBadge {
+  display: none !important;
+}
+body.is-admin #jh-nav-menu-panel #roleStatusBadge {
+  display: inline-flex !important;
+}
+
+/* حركة تناقص شريط العد التنازلي التلقائي لرسالة الترحيب (5 ثوانٍ) */
+@keyframes welcomeProgressCountdown {
+  0% { width: 100%; }
+  100% { width: 0%; }
+}
+.welcome-progress-animate {
+  animation: welcomeProgressCountdown 5s linear forwards !important;
+}
+
+/* ظهور بطاقة الترحيب بحركة ناعمة وعصرية */
+#welcomeModal .app-modal-panel {
+  animation: welcomeCardPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes welcomeCardPop {
+  0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }

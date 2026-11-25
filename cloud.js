@@ -678,7 +678,6 @@
       localUnapprovedEdits: [],
       pendingSubmitQueue: [],
       welcomeSettings: { enabled: false, message: 'مرحباً بكم في سجل الأسر والأفراد التفاعلي.' },
-      appIcon: '',
       families: [],
       individuals: [],
       abroad: [],
@@ -775,13 +774,15 @@
       const txt = document.getElementById('roleStatusText');
       if (badge && dot && txt) {
         if (state.isAdmin) {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-xs text-emerald-800';
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          badge.className = 'admin-only inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-emerald-300 bg-emerald-50 text-[11px] font-medium text-emerald-800 shadow-2xs';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
           txt.textContent = 'وضع المدير';
+          badge.classList.remove('hidden');
         } else {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs text-slate-700';
-          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          badge.className = 'hidden';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
           txt.textContent = 'مستخدم';
+          badge.classList.add('hidden');
         }
       }
       if (!state.isAdmin && state.activeTab === 'approvals') {
@@ -899,18 +900,26 @@
       if (saved.specs && Object.keys(saved.specs).length) state.specs = saved.specs;
       if (saved.diffs && Object.keys(saved.diffs).length) state.diffs = saved.diffs;
       if (saved.welcomeSettings && typeof saved.welcomeSettings === 'object') {
-        state.welcomeSettings = saved.welcomeSettings;
+        const en = saved.welcomeSettings.enabled !== undefined ? saved.welcomeSettings.enabled : saved.welcomeSettings.welcome_enabled;
+        const msg = saved.welcomeSettings.message !== undefined ? saved.welcomeSettings.message : saved.welcomeSettings.welcome_message;
+        const isEn = Boolean(en === true || en === 'true' || en === 1 || en === '1');
+        state.welcomeSettings = {
+          enabled: isEn,
+          message: msg || '',
+          welcome_enabled: isEn,
+          welcome_message: msg || ''
+        };
+      } else if (saved.welcome_enabled !== undefined || saved.welcome_message !== undefined) {
+        const isEn = Boolean(saved.welcome_enabled === true || saved.welcome_enabled === 'true' || saved.welcome_enabled === 1 || saved.welcome_enabled === '1');
+        const msg = saved.welcome_message || '';
+        state.welcomeSettings = {
+          enabled: isEn,
+          message: msg,
+          welcome_enabled: isEn,
+          welcome_message: msg
+        };
       }
-      if (saved.appIcon !== undefined) {
-        state.appIcon = saved.appIcon || '';
-        if (saved.appIcon) {
-          try { localStorage.setItem('app_custom_icon_v1', saved.appIcon); } catch(e) {}
-          if (typeof applyAppIcon === 'function') applyAppIcon(saved.appIcon);
-        } else {
-          try { localStorage.removeItem('app_custom_icon_v1'); } catch(e) {}
-          if (typeof applyAppIcon === 'function') applyAppIcon(null);
-        }
-      }
+      try { localStorage.removeItem('app_custom_icon_v1'); } catch(e) {}
       if (saved.maps) {
         const mapTargets = { rel: MAP_REL, housingType: MAP_HOUSING_TYPE, tenure: MAP_TENURE, housingNat: MAP_HOUSING_NAT, housingCond: MAP_HOUSING_COND, aidType: MAP_AID_TYPE, eduLevel: MAP_EDU_LEVEL, enrolled: MAP_ENROLLED, diffCat: MAP_DIFF_CAT };
         Object.entries(saved.maps).forEach(([k, v]) => { if (mapTargets[k] && v) { Object.keys(mapTargets[k]).forEach(dk => delete mapTargets[k][dk]); Object.assign(mapTargets[k], v); } });
@@ -986,7 +995,6 @@
         specs: state.specs,
         diffs: state.diffs,
         welcomeSettings: state.welcomeSettings,
-        appIcon: state.appIcon || (typeof localStorage !== 'undefined' ? localStorage.getItem('app_custom_icon_v1') : null),
         maps: {
           rel: MAP_REL, housingType: MAP_HOUSING_TYPE, tenure: MAP_TENURE,
           housingNat: MAP_HOUSING_NAT, housingCond: MAP_HOUSING_COND,
@@ -1248,6 +1256,7 @@
         updatePendingBadges();
         syncWelcomeControlsUI();
         refreshAll();
+        if (typeof checkAndTriggerWelcomeModal === 'function') checkAndTriggerWelcomeModal();
         setCloudIndicator('متزامن مع السحابة', 'emerald');
         if (showNotification) showToast('تم تحديث البيانات من السحابة بنجاح');
         return true;

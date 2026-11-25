@@ -1,5 +1,5 @@
 // Service Worker for سجل العائلة التفاعلي (PWA Offline Support)
-const CACHE_NAME = 'family-registry-v8-fast';
+const CACHE_NAME = 'family-registry-v11-fast';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
