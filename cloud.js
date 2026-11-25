@@ -678,6 +678,7 @@
       localUnapprovedEdits: [],
       pendingSubmitQueue: [],
       welcomeSettings: { enabled: false, message: 'مرحباً بكم في سجل الأسر والأفراد التفاعلي.' },
+      appIcon: '',
       families: [],
       individuals: [],
       abroad: [],
@@ -900,10 +901,15 @@
       if (saved.welcomeSettings && typeof saved.welcomeSettings === 'object') {
         state.welcomeSettings = saved.welcomeSettings;
       }
-      if (saved.appIcon) {
-        state.appIcon = saved.appIcon;
-        try { localStorage.setItem('app_custom_icon_v1', saved.appIcon); } catch(e) {}
-        if (typeof applyAppIcon === 'function') applyAppIcon(saved.appIcon);
+      if (saved.appIcon !== undefined) {
+        state.appIcon = saved.appIcon || '';
+        if (saved.appIcon) {
+          try { localStorage.setItem('app_custom_icon_v1', saved.appIcon); } catch(e) {}
+          if (typeof applyAppIcon === 'function') applyAppIcon(saved.appIcon);
+        } else {
+          try { localStorage.removeItem('app_custom_icon_v1'); } catch(e) {}
+          if (typeof applyAppIcon === 'function') applyAppIcon(null);
+        }
       }
       if (saved.maps) {
         const mapTargets = { rel: MAP_REL, housingType: MAP_HOUSING_TYPE, tenure: MAP_TENURE, housingNat: MAP_HOUSING_NAT, housingCond: MAP_HOUSING_COND, aidType: MAP_AID_TYPE, eduLevel: MAP_EDU_LEVEL, enrolled: MAP_ENROLLED, diffCat: MAP_DIFF_CAT };

@@ -337,7 +337,7 @@
       const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/webp'];
       const ext = (file.name || '').split('.').pop().toLowerCase();
       if (!validTypes.includes(file.type) && !['png', 'jpg', 'jpeg', 'svg', 'ico', 'webp'].includes(ext)) {
-        showToast('يرجى اختيار ملف صورة صالح (PNG, JPG, SVG, ICO)', 'error');
+        showToast('يرجى اختيار ملف صورة صالح (PNG, JPG, SVG, ICO, WEBP)', 'error');
         return;
       }
       if (file.size > 3 * 1024 * 1024) {
@@ -348,7 +348,8 @@
       const reader = new FileReader();
       reader.onload = function(e) {
         const rawUrl = e.target.result;
-        if (isSvg) {
+        // إذا كان ملف SVG وحجم نصه البرمجي خفيف ويتسع في خلية Google Sheet (< 25,000 حرف)
+        if (isSvg && typeof rawUrl === 'string' && rawUrl.length < 25000) {
           pendingAppIconData = rawUrl;
           updateAppIconPreview(rawUrl, file.name);
           return;
@@ -356,26 +357,45 @@
         const img = new Image();
         img.onload = function() {
           try {
-            const maxDim = 256;
+            // أبعاد قصوى 128x128 بكسل لضمان خفة الأيقونة وملاءمتها لخلية Google Sheet (< 35,000 حرف)
+            const maxDim = 128;
             const w = img.naturalWidth || img.width;
             const h = img.naturalHeight || img.height;
-            if (w <= maxDim && h <= maxDim && file.size < 120 * 1024) {
-              pendingAppIconData = rawUrl;
-              updateAppIconPreview(rawUrl, file.name);
-              return;
-            }
             const canvas = document.createElement('canvas');
             canvas.width = maxDim;
             canvas.height = maxDim;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, maxDim, maxDim);
             const scale = Math.min(maxDim / w, maxDim / h);
-            const nw = w * scale;
-            const nh = h * scale;
-            const dx = (maxDim - nw) / 2;
-            const dy = (maxDim - nh) / 2;
+            const nw = Math.max(1, Math.round(w * scale));
+            const nh = Math.max(1, Math.round(h * scale));
+            const dx = Math.round((maxDim - nw) / 2);
+            const dy = Math.round((maxDim - nh) / 2);
             ctx.drawImage(img, dx, dy, nw, nh);
-            const optimizedUrl = canvas.toDataURL('image/png');
+
+            // ضغط WebP عالي الكفاءة مع الاحتياط لـ PNG
+            let optimizedUrl = '';
+            try {
+              optimizedUrl = canvas.toDataURL('image/webp', 0.82);
+              if (!optimizedUrl.startsWith('data:image/webp')) {
+                optimizedUrl = canvas.toDataURL('image/png');
+              }
+            } catch (_) {
+              optimizedUrl = canvas.toDataURL('image/png');
+            }
+
+            // ضمان ألا يتجاوز الحجم 35,000 حرف بأي حال
+            if (optimizedUrl.length > 35000) {
+              try {
+                optimizedUrl = canvas.toDataURL('image/webp', 0.65);
+              } catch (_) {}
+            }
+            if (optimizedUrl.length > 35000) {
+              try {
+                optimizedUrl = canvas.toDataURL('image/jpeg', 0.7);
+              } catch (_) {}
+            }
+
             pendingAppIconData = optimizedUrl;
             updateAppIconPreview(optimizedUrl, file.name);
           } catch(err) {
@@ -392,18 +412,44 @@
       reader.readAsDataURL(file);
     }
 
-    function saveAppIconChoice() {
+    async function saveAppIconChoice() {
       try {
         if (pendingAppIconData) {
           localStorage.setItem(STORAGE_APP_ICON_KEY, pendingAppIconData);
           if (typeof state === 'object' && state) state.appIcon = pendingAppIconData;
           applyAppIcon(pendingAppIconData);
-          showToast('تم تحديث وحفظ أيقونة وشعار البرنامج بنجاح', 'success');
+          showToast('تم حفظ وتطبيق أيقونة وشعار البرنامج بنجاح', 'success');
+
+          // مزامنة الأيقونة الجديدة مع السحابة (Google Sheet) لجميع المستخدمين
+          if (state.isAdmin && typeof callGasPost === 'function' && getGasUrl() && navigator.onLine) {
+            try {
+              const resp = await callGasPost({ action: 'save_app_icon', token: state.adminToken, appIcon: pendingAppIconData });
+              if (resp && resp.ok) {
+                showToast('تمت مزامنة أيقونة البرنامج مع السحابة لجميع المستخدمين', 'success');
+              } else if (resp && resp.error) {
+                showToast(resp.error, 'warning');
+              }
+            } catch (e) {
+              console.warn('Failed to sync app icon to cloud:', e);
+            }
+          }
         } else {
           localStorage.removeItem(STORAGE_APP_ICON_KEY);
           if (typeof state === 'object' && state) state.appIcon = null;
           applyAppIcon(null);
           showToast('تم اعتماد الأيقونة الافتراضية (JH)', 'info');
+
+          // مزامنة استعادة الأيقونة الافتراضية مع السحابة (Google Sheet)
+          if (state.isAdmin && typeof callGasPost === 'function' && getGasUrl() && navigator.onLine) {
+            try {
+              const resp = await callGasPost({ action: 'save_app_icon', token: state.adminToken, appIcon: '' });
+              if (resp && resp.ok) {
+                showToast('تمت استعادة الأيقونة الافتراضية في السحابة', 'success');
+              }
+            } catch (e) {
+              console.warn('Failed to sync app icon reset to cloud:', e);
+            }
+          }
         }
         if (typeof saveStateToStorage === 'function') {
           saveStateToStorage().catch(() => {});
@@ -414,7 +460,7 @@
       closeAppIconModal();
     }
 
-    function resetAppIconChoice() {
+    async function resetAppIconChoice() {
       pendingAppIconData = null;
       try {
         localStorage.removeItem(STORAGE_APP_ICON_KEY);
@@ -422,6 +468,17 @@
         applyAppIcon(null);
         if (typeof saveStateToStorage === 'function') {
           saveStateToStorage().catch(() => {});
+        }
+        // مزامنة استعادة الأيقونة الافتراضية مع السحابة
+        if (state.isAdmin && typeof callGasPost === 'function' && getGasUrl() && navigator.onLine) {
+          try {
+            const resp = await callGasPost({ action: 'save_app_icon', token: state.adminToken, appIcon: '' });
+            if (resp && resp.ok) {
+              showToast('تمت استعادة الأيقونة الافتراضية في السحابة', 'success');
+            }
+          } catch (e) {
+            console.warn('Failed to sync reset app icon to cloud:', e);
+          }
         }
       } catch(err) {}
       updateAppIconPreview(null);
@@ -2698,6 +2755,106 @@
     // دوال تصدير الجداول المفلترة بصيغة Excel (CSV تدعم اللغة العربية بـ UTF-8 BOM)
     // =========================================================================
     function downloadCsvWithBom(filename, headers, rows) {
+      // تصحيح الامتداد ليصبح .xlsx دائماً
+      const targetFilename = (filename || 'سجل_البيانات.xlsx').replace(/\.csv$/i, '') + '.xlsx';
+
+      // 1. إذا كانت مكتبة SheetJS متاحة، أنشئ ملف Excel حقيقي (.xlsx) منسق ومجهز
+      if (typeof XLSX !== 'undefined') {
+        try {
+          // بناء مصفوفة البيانات بالكامل (العناوين أولاً ثم الصفوف)
+          const aoaData = [headers, ...rows.map(r => r.map(c => c ?? ''))];
+          const ws = XLSX.utils.aoa_to_sheet(aoaData);
+
+          // ضبط اتجاه ورقة العمل من اليمين لليسار (RTL) تلقائياً
+          ws['!views'] = [{ rightToLeft: true }];
+
+          // فحص وتعيين خصائص الخلايا لضمان بقاء الهويات والجوالات كنصوص
+          const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
+          for (let R = range.s.r; R <= range.e.r; ++R) {
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+              const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
+              const cell = ws[cellAddress];
+              if (!cell) continue;
+
+              if (R === 0) {
+                cell.t = 's';
+                continue;
+              }
+
+              const headerName = String(headers[C] || '').trim();
+              const strVal = String(cell.v ?? '').trim();
+
+              // الحقول التي يجب الحفاظ عليها كنصوص صريحة (هوية، جوال، هاتف، رقم استمارة، تاريخ)
+              const isTextCol = /هوية|جوال|هاتف|تلفون|استمارة|تاريخ|وطني/i.test(headerName);
+              const looksLikeIdOrPhone = /^0\d+/.test(strVal) || /^\d{8,14}$/.test(strVal);
+
+              if (isTextCol || looksLikeIdOrPhone) {
+                cell.t = 's'; // Explicit String
+                cell.v = strVal;
+                cell.z = '@'; // Explicit Text format in Excel
+              } else if (cell.v !== '' && !isNaN(Number(cell.v)) && typeof cell.v !== 'boolean') {
+                cell.t = 'n';
+                cell.v = Number(cell.v);
+              }
+            }
+          }
+
+          // ضبط عرض الأعمدة تلقائياً (Auto-fit column widths) بناءً على أطول نص
+          const calcLen = (s) => {
+            if (!s) return 0;
+            let len = 0;
+            const str = String(s);
+            for (let i = 0; i < str.length; i++) {
+              len += str.charCodeAt(i) > 255 ? 1.25 : 1.0;
+            }
+            return Math.ceil(len);
+          };
+
+          const colWidths = headers.map((header, colIdx) => {
+            let maxChars = calcLen(header);
+            rows.forEach(row => {
+              const val = row[colIdx];
+              if (val !== undefined && val !== null) {
+                maxChars = Math.max(maxChars, calcLen(val));
+              }
+            });
+            // عرض مناسب ومريح مع حد أدنى 12 وحد أقصى 60 لمنع التقطيع أو رموز ###
+            return { wch: Math.min(60, Math.max(12, maxChars + 4)) };
+          });
+          ws['!cols'] = colWidths;
+
+          // إنشاء المصنف وإضافة ورقة العمل
+          const wb = XLSX.utils.book_new();
+          const cleanSheetName = (targetFilename.replace(/\.[^/.]+$/, '').replace(/[\\/*?:\[\]]/g, '_') || 'سجل_البيانات').slice(0, 31);
+          XLSX.utils.book_append_sheet(wb, ws, cleanSheetName);
+
+          // تنزيل ملف .xlsx
+          try {
+            XLSX.writeFile(wb, targetFilename);
+          } catch (writeErr) {
+            const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = targetFilename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            }, 150);
+          }
+
+          showToast(`تم تصدير ${rows.length} سجل إلى ملف Excel (.xlsx) بنجاح`, 'success');
+          return;
+        } catch (err) {
+          console.warn('XLSX export error, falling back to CSV:', err);
+        }
+      }
+
+      // 2. خطة بديلة (Fallback) في حال عدم توفر مكتبة XLSX
+      const csvFilename = targetFilename.replace(/\.xlsx$/i, '.csv');
       const escCsv = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const lines = [headers.map(escCsv).join(',')];
       rows.forEach(r => {
@@ -2707,14 +2864,14 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename;
+      a.download = csvFilename;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }, 150);
-      showToast(`تم تصدير ${rows.length} سجل إلى Excel (CSV) بنجاح`);
+      showToast(`تم تصدير ${rows.length} سجل إلى ملف Excel بنجاح`, 'success');
     }
 
 function getFilteredPrisoners() {
@@ -2749,6 +2906,7 @@ function getFilteredPrisoners() {
         showToast('هذه الميزة متاحة للمدير فقط');
         return;
       }
+      closeModalEl('modal-sync');
       const sel = document.getElementById('admin-export-section-select')?.value || 'current';
       let targetSection = sel;
       let isCurrentSlice = false;
@@ -2789,7 +2947,7 @@ function getFilteredPrisoners() {
           f.males || 0, f.females || 0, (Number(f.males) || 0) + (Number(f.females) || 0),
           f.income || '', MAP_AID_TYPE[f.aidType] || '', f.notes || ''
         ]);
-        const filename = isCurrentSlice ? `سجل_الأسر_صفحة_${state.fPage || 1}_${dateStr}.csv` : `سجل_الأسر_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_الأسر_صفحة_${state.fPage || 1}_${dateStr}.xlsx` : `سجل_الأسر_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'individuals') {
         const allList = getFilteredIndividuals();
@@ -2807,7 +2965,7 @@ function getFilteredPrisoners() {
             Number(i.isAbroad) === 1 ? 'نعم' : 'لا', i.abroadCountry || '', indMobile
           ];
         });
-        const filename = isCurrentSlice ? `سجل_الأفراد_صفحة_${state.iPage || 1}_${dateStr}.csv` : `سجل_الأفراد_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_الأفراد_صفحة_${state.iPage || 1}_${dateStr}.xlsx` : `سجل_الأفراد_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'orphans') {
         const allList = getFilteredOrphans();
@@ -2824,7 +2982,7 @@ function getFilteredPrisoners() {
             o.sponsorshipStatus || 'غير مكفول', o.sponsorName || '', Number(o.isAbroad) === 1 ? 'نعم' : 'لا', o.abroadCountry || ''
           ];
         });
-        const filename = isCurrentSlice ? `سجل_الأيتام_صفحة_${state.orpPage || 1}_${dateStr}.csv` : `سجل_الأيتام_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_الأيتام_صفحة_${state.orpPage || 1}_${dateStr}.xlsx` : `سجل_الأيتام_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'women') {
         const allList = getFilteredWomen();
@@ -2835,7 +2993,7 @@ function getFilteredPrisoners() {
           w.recNo || '', decodeBranch(w.branch), w.name || w.fullName || '', w.nationalId || '',
           w.status || '', decodeJob(w.jobCode), w.guardian || '', w.mobile || '', w.notes || ''
         ]);
-        const filename = isCurrentSlice ? `سجل_السيدات_صفحة_${state.womPage || 1}_${dateStr}.csv` : `سجل_السيدات_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_السيدات_صفحة_${state.womPage || 1}_${dateStr}.xlsx` : `سجل_السيدات_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'deceased') {
         const allList = getFilteredDeceased();
@@ -2846,7 +3004,7 @@ function getFilteredPrisoners() {
           dec.recNo || dec.id || '', decodeBranch(dec.branch), dec.name || '', dec.nationalId || '',
           dec.status || '', dec.date || '', dec.place || '', dec.desc || '', dec.headName || ''
         ]);
-        const filename = isCurrentSlice ? `سجل_الشهداء_والمتوفين_صفحة_${state.decPage || 1}_${dateStr}.csv` : `سجل_الشهداء_والمتوفين_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_الشهداء_والمتوفين_صفحة_${state.decPage || 1}_${dateStr}.xlsx` : `سجل_الشهداء_والمتوفين_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'injured') {
         const allList = getFilteredInjured();
@@ -2857,7 +3015,7 @@ function getFilteredPrisoners() {
           inj.recNo || inj.id || '', decodeBranch(inj.branch), inj.name || inj.fullName || '', inj.nationalId || '',
           inj.status || '', inj.date || '', inj.place || '', inj.desc || '', inj.mobile || ''
         ]);
-        const filename = isCurrentSlice ? `سجل_المصابين_صفحة_${state.injPage || 1}_${dateStr}.csv` : `سجل_المصابين_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_المصابين_صفحة_${state.injPage || 1}_${dateStr}.xlsx` : `سجل_المصابين_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'prisoners') {
         const allList = getFilteredPrisoners();
@@ -2868,7 +3026,7 @@ function getFilteredPrisoners() {
           pris.recNo || pris.id || '', decodeBranch(pris.branch), pris.name || pris.fullName || '', pris.nationalId || '',
           pris.status || '', pris.date || '', pris.place || '', pris.desc || '', pris.mobile || ''
         ]);
-        const filename = isCurrentSlice ? `سجل_الأسرى_صفحة_${state.prisPage || 1}_${dateStr}.csv` : `سجل_الأسرى_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_الأسرى_صفحة_${state.prisPage || 1}_${dateStr}.xlsx` : `سجل_الأسرى_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       } else if (targetSection === 'abroad') {
         const allList = getFilteredAbroad();
@@ -2882,7 +3040,7 @@ function getFilteredPrisoners() {
             abr.country || '', hasValidId ? 'مربوط بالنظام' : 'بانتظار الهوية', abr.mobile || ''
           ];
         });
-        const filename = isCurrentSlice ? `سجل_خارج_البلاد_صفحة_${state.aPage || 1}_${dateStr}.csv` : `سجل_خارج_البلاد_${dateStr}.csv`;
+        const filename = isCurrentSlice ? `سجل_خارج_البلاد_صفحة_${state.aPage || 1}_${dateStr}.xlsx` : `سجل_خارج_البلاد_${dateStr}.xlsx`;
         downloadCsvWithBom(filename, headers, rows);
       }
     }
@@ -2897,7 +3055,7 @@ function getFilteredPrisoners() {
         f.males || 0, f.females || 0, (Number(f.males) || 0) + (Number(f.females) || 0),
         f.income || '', MAP_AID_TYPE[f.aidType] || '', f.notes || ''
       ]);
-      downloadCsvWithBom(`سجل_الأسر_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      downloadCsvWithBom(`سجل_الأسر_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows);
     }
 
     function exportCurrentIndividualsCsv() {
@@ -2910,7 +3068,7 @@ function getFilteredPrisoners() {
         MAP_REL[i.relation] || '', MAP_EDU_LEVEL[i.eduLevel] || '', decodeJob(i.jobCode),
         Number(i.isAbroad) === 1 ? 'نعم' : 'لا', i.abroadCountry || '', i.mobile || ''
       ]);
-      downloadCsvWithBom(`سجل_الأفراد_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      downloadCsvWithBom(`سجل_الأفراد_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows);
     }
 
     function exportCurrentOrphansCsv() {
@@ -2927,7 +3085,7 @@ function getFilteredPrisoners() {
           o.sponsorshipStatus || 'غير مكفول', o.sponsorName || '', Number(o.isAbroad) === 1 ? 'نعم' : 'لا', o.abroadCountry || ''
         ];
       });
-      downloadCsvWithBom(`سجل_الأيتام_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      downloadCsvWithBom(`سجل_الأيتام_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows);
     }
 
     function exportCurrentInjuredCsv() {
@@ -2938,7 +3096,7 @@ function getFilteredPrisoners() {
         inj.recNo || inj.id || '', decodeBranch(inj.branch), inj.name || inj.fullName || '', inj.nationalId || '',
         inj.status || '', inj.date || '', inj.place || '', inj.desc || '', inj.mobile || ''
       ]);
-      downloadCsvWithBom(`سجل_المصابين_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      downloadCsvWithBom(`سجل_المصابين_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows);
     }
 
     function exportCurrentDeceasedCsv() {
@@ -2949,7 +3107,7 @@ function getFilteredPrisoners() {
         dec.recNo || dec.id || '', decodeBranch(dec.branch), dec.name || '', dec.nationalId || '',
         dec.status || '', dec.date || '', dec.place || '', dec.desc || '', dec.headName || ''
       ]);
-      downloadCsvWithBom(`سجل_الشهداء_والمتوفين_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      downloadCsvWithBom(`سجل_الشهداء_والمتوفين_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows);
     }
 
     function exportCurrentWomenCsv() {
@@ -2960,7 +3118,7 @@ function getFilteredPrisoners() {
         w.recNo || '', decodeBranch(w.branch), w.name || w.fullName || '', w.nationalId || '',
         w.status || '', decodeJob(w.jobCode), w.guardian || '', w.mobile || '', w.notes || ''
       ]);
-      downloadCsvWithBom(`سجل_السيدات_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      downloadCsvWithBom(`سجل_السيدات_${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows);
     }
 
     function renderOrphans() {
@@ -5692,6 +5850,7 @@ function getFilteredPrisoners() {
         const fCount = state.families.length;
         const iCount = state.individuals.length;
         if (!(await askConfirm('تنزيل نسخة احتياطية', `سيتم تنزيل نسخة احتياطية كاملة (${fCount} أسرة و${iCount} فرد) بصيغة JSON. هل تريد المتابعة؟`))) return;
+        closeModalEl('modal-sync');
         const payload = {
           appName: 'سجل الأسر والأفراد', version: '3.0', exportDate: new Date().toISOString(),
           families: state.families, individuals: state.individuals, abroad: state.abroad,
