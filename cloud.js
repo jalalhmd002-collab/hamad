@@ -42,7 +42,6 @@
     let savedModalScrollY = null;
 
     function openModalEl(id) {
-      if (id === 'welcomeModal') return;
       const el = document.getElementById(id);
       if (!el) return;
       if (!document.body.classList.contains('modal-open')) {
