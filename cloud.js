@@ -145,17 +145,17 @@
     }
 
     function findDeceasedByNationalId(nid) {
-      const clean = (nid || '').trim();
+      const clean = String(nid ?? '').trim();
       if (!clean) return null;
-      return (state.deceased || []).find(d => (d.nationalId || '').trim() === clean) || null;
+      return (state.deceased || []).find(d => String(d.nationalId ?? '').trim() === clean) || null;
     }
 
     function isHeadIndividualOfFamily(ind, fam) {
       if (!ind || !fam) return false;
       if (String(ind.formNo) !== String(fam.formNo)) return false;
       if (Number(ind.relation) === 0) return true;
-      const indNid = (ind.nationalId || '').trim();
-      const famNid = (fam.nationalId || '').trim();
+      const indNid = String(ind.nationalId ?? '').trim();
+      const famNid = String(fam.nationalId ?? '').trim();
       if (indNid && famNid && indNid === famNid) return true;
       return false;
     }
@@ -163,14 +163,14 @@
     function syncIndividualToAbroad(ind) {
       if (!ind) return;
       const isAbr = Number(ind.isAbroad) === 1;
-      const indNid = (ind.nationalId || '').trim();
+      const indNid = String(ind.nationalId ?? '').trim();
       const parentFam = (state.families || []).find(f => String(f.formNo) === String(ind.formNo));
       const isHead = parentFam && isHeadIndividualOfFamily(ind, parentFam);
 
       const existingIdx = (state.abroad || []).findIndex(a =>
         String(a.sourceIndId) === String(ind.id) ||
         (isHead && parentFam && String(a.sourceFamId) === String(parentFam.id)) ||
-        (indNid && (a.nationalId || '').trim() === indNid)
+        (indNid && String(a.nationalId ?? '').trim() === indNid)
       );
       if (isAbr) {
         const payload = {
@@ -178,7 +178,7 @@
           name: ind.fullName || '',
           nationalId: indNid,
           gender: Number(ind.gender) === 2 ? 2 : 1,
-          country: (ind.abroadCountry || '').trim(),
+          country: String(ind.abroadCountry ?? '').trim(),
           sourceIndId: ind.id
         };
         if (isHead && parentFam) payload.sourceFamId = parentFam.id;
@@ -192,7 +192,7 @@
       }
 
       if (isHead && parentFam) {
-        const cStr = isAbr ? (ind.abroadCountry || '').trim() : '';
+        const cStr = isAbr ? String(ind.abroadCountry ?? '').trim() : '';
         parentFam.isAbroad = isAbr ? 1 : 0;
         parentFam.abroadCountry = cStr;
         parentFam.headIsAbroad = isAbr ? 1 : 0;
@@ -203,13 +203,13 @@
     function syncFamilyHeadToAbroad(fam) {
       if (!fam) return;
       const isAbr = Number(fam.isAbroad ?? fam.headIsAbroad) === 1;
-      const famCountry = isAbr ? (fam.abroadCountry || fam.headAbroadCountry || '').trim() : '';
+      const famCountry = isAbr ? String(fam.abroadCountry || fam.headAbroadCountry || '').trim() : '';
       fam.isAbroad = isAbr ? 1 : 0;
       fam.abroadCountry = famCountry;
       fam.headIsAbroad = isAbr ? 1 : 0;
       fam.headAbroadCountry = famCountry;
 
-      const famNid = (fam.nationalId || '').trim();
+      const famNid = String(fam.nationalId ?? '').trim();
       const headInd = (state.individuals || []).find(i => isHeadIndividualOfFamily(i, fam));
       const famGender = (fam.gender !== undefined && fam.gender !== '')
         ? (Number(fam.gender) === 2 ? 2 : 1)
@@ -225,7 +225,7 @@
       const existingIdx = (state.abroad || []).findIndex(a =>
         String(a.sourceFamId) === String(fam.id) ||
         (headInd && String(a.sourceIndId) === String(headInd.id)) ||
-        (famNid && (a.nationalId || '').trim() === famNid)
+        (famNid && String(a.nationalId ?? '').trim() === famNid)
       );
       if (isAbr) {
         const payload = {
@@ -250,7 +250,7 @@
     }
 
     function formatSmartNationalId(nationalId, isAbroadFlag) {
-      const nid = (nationalId || '').trim();
+      const nid = String(nationalId ?? '').trim();
       if (nid) return `<span class="num text-slate-700">${escapeHtml(nid)}</span>`;
       if (Number(isAbroadFlag) === 1) {
         return `<span class="neutral-text-badge text-[11px] font-medium whitespace-nowrap">غير متوفر - خارج البلاد</span>`;
@@ -262,7 +262,7 @@
       if (!abr) return;
       const abrNid = toEnglishDigits(String(abr.nationalId || '')).trim();
       const abrBranch = String(abr.branch || '').trim();
-      const abrCountry = (abr.country || '').trim();
+      const abrCountry = String(abr.country ?? '').trim();
 
       if (!/^\d{9}$/.test(abrNid)) {
         delete abr.sourceIndId;
@@ -272,13 +272,13 @@
 
       let ind = (state.individuals || []).find(i =>
         String(i.id) === String(abr.sourceIndId) ||
-        ((i.nationalId || '').trim() === abrNid)
+        (String(i.nationalId ?? '').trim() === abrNid)
       );
 
       let fam = (state.families || []).find(f =>
         String(f.id) === String(abr.sourceFamId) ||
         (ind && isHeadIndividualOfFamily(ind, f)) ||
-        ((f.nationalId || '').trim() === abrNid)
+        (String(f.nationalId ?? '').trim() === abrNid)
       );
 
       if (ind) {
@@ -296,7 +296,7 @@
           relCode: newRel,
           relation: newRel,
           nationalId: abrNid,
-          fullName: (abr.name || '').trim(),
+          fullName: String(abr.name ?? '').trim(),
           gender: Number(abr.gender) === 2 ? 2 : 1,
           dob: '',
           age: null,
@@ -334,10 +334,10 @@
 
     function unsyncAbroadOnDelete(abr) {
       if (!abr) return;
-      const abrNid = (abr.nationalId || '').trim();
+      const abrNid = String(abr.nationalId ?? '').trim();
       const matchedInds = (state.individuals || []).filter(i =>
         String(i.id) === String(abr.sourceIndId) ||
-        (abrNid && (i.nationalId || '').trim() === abrNid)
+        (abrNid && String(i.nationalId ?? '').trim() === abrNid)
       );
       matchedInds.forEach(ind => {
         ind.isAbroad = 0;
@@ -346,7 +346,7 @@
       });
       const matchedFams = (state.families || []).filter(f =>
         String(f.id) === String(abr.sourceFamId) ||
-        (abrNid && (f.nationalId || '').trim() === abrNid) ||
+        (abrNid && String(f.nationalId ?? '').trim() === abrNid) ||
         matchedInds.some(ind => isHeadIndividualOfFamily(ind, f))
       );
       matchedFams.forEach(fam => {
@@ -389,9 +389,9 @@
     function syncFemaleToWomenSection(ind, autoNote = '') {
       if (!ind || Number(ind.gender) !== 2) return;
       const mCode = Number(ind.marital);
-      const indNid = (ind.nationalId || '').trim();
+      const indNid = String(ind.nationalId ?? '').trim();
       const matchIdx = (state.women || []).findIndex(w => {
-        const wNid = (w.nationalId || w.idNum || w.nid || '').trim();
+        const wNid = String(w.nationalId || w.idNum || w.nid || '').trim();
         if (String(w.sourceIndId) === String(ind.id)) return true;
         if (indNid && wNid && indNid === wNid) return true;
         return false;
@@ -402,14 +402,14 @@
         if (matchIdx !== -1) {
           state.women[matchIdx].status = statusText;
           if (indNid) state.women[matchIdx].nationalId = indNid;
-          if ((ind.fullName || ind.name || '').trim()) state.women[matchIdx].name = (ind.fullName || ind.name || '').trim();
+          if (String(ind.fullName || ind.name || '').trim()) state.women[matchIdx].name = String(ind.fullName || ind.name || '').trim();
           state.women[matchIdx].sourceIndId = ind.id;
           if (autoNote && !state.women[matchIdx].notes) state.women[matchIdx].notes = autoNote;
         } else {
           state.women.unshift({
             id: generateUniqueId(),
             sourceIndId: ind.id,
-            name: (ind.fullName || ind.name || '').trim(),
+            name: String(ind.fullName || ind.name || '').trim(),
             nationalId: indNid,
             status: statusText,
             notes: autoNote
@@ -422,12 +422,12 @@
 
     function syncWomanToIndividuals(wom, isDelete = false) {
       if (!wom) return;
-      const wNid = (wom.nationalId || wom.idNum || wom.nid || '').trim();
+      const wNid = String(wom.nationalId || wom.idNum || wom.nid || '').trim();
       const stNorm = normalizeArabic(wom.status || wom.marital || wom.socialStatus || '');
       const targetMarital = isDelete ? '' : (stNorm.includes('مطلق') ? 4 : (stNorm.includes('ارمل') ? 3 : ''));
       (state.individuals || []).forEach(ind => {
         if (Number(ind.gender) !== 2) return;
-        const indNid = (ind.nationalId || '').trim();
+        const indNid = String(ind.nationalId ?? '').trim();
         if (String(ind.id) === String(wom.sourceIndId) || (wNid && indNid && wNid === indNid)) {
           if (isDelete) {
             if (Number(ind.marital) === 3 || Number(ind.marital) === 4) ind.marital = '';
@@ -456,9 +456,9 @@
       if (prevHead || fam.head) {
         const moveOk = await askConfirm('نقل رب الأسرة السابق', `هل تريد نقل رب الأسرة السابق "${prevHead ? prevHead.fullName : fam.head}" تلقائياً إلى شاشة "الشهداء والمتوفين" وحذفه من سجل الأفراد الأحياء؟`);
         if (moveOk) {
-          const prevNid = (prevHead?.nationalId || fam.nationalId || '').trim();
-          const prevName = (prevHead?.fullName || fam.head || '').trim();
-          const alreadyDec = (state.deceased || []).some(d => prevNid && (d.nationalId || '').trim() === prevNid);
+          const prevNid = String(prevHead?.nationalId || fam.nationalId || '').trim();
+          const prevName = String(prevHead?.fullName || fam.head || '').trim();
+          const alreadyDec = (state.deceased || []).some(d => prevNid && String(d.nationalId ?? '').trim() === prevNid);
           if (!alreadyDec && prevName) {
             const maxRecNo = (state.deceased || []).reduce((mx, x) => Math.max(mx, Number(x.recNo) || 0), 0) + 1;
             state.deceased.unshift({
@@ -504,7 +504,7 @@
 
     function handleDeceasedIndividual(rec) {
       if (!rec) return;
-      const st = (rec.status || '').trim();
+      const st = String(rec.status ?? '').trim();
       if (st !== 'متوفي' && st !== 'شهيد') return;
 
       const mNid = typeof toEnglishDigits === 'function' ? toEnglishDigits(String(rec.nationalId || '')).trim() : String(rec.nationalId || '').trim();
@@ -883,7 +883,7 @@
         state.deceased = [];
         state.injured = [];
         saved.martyrs.forEach(m => {
-          const st = (m.status || m.state || '').trim();
+          const st = String(m.status || m.state || '').trim();
           if (st === 'شهيد' || st === 'متوفي') state.deceased.push(m);
           else state.injured.push(m);
         });
@@ -1614,20 +1614,20 @@
             }
             if (Array.isArray(snap.womenIds)) {
               const origWomSet = new Set(snap.womenIds.map(String));
-              const famNids = new Set((snap.individuals || []).map(i => (i.nationalId || '').trim()).filter(Boolean));
+              const famNids = new Set((snap.individuals || []).map(i => String(i.nationalId ?? '').trim()).filter(Boolean));
               const famIndIds = new Set((snap.individuals || []).map(i => String(i.id)));
               state.women = (state.women || []).filter(w =>
                 origWomSet.has(String(w.id)) ||
-                (!famIndIds.has(String(w.sourceIndId)) && !(w.nationalId && famNids.has(w.nationalId.trim())))
+                (!famIndIds.has(String(w.sourceIndId)) && !(w.nationalId && famNids.has(String(w.nationalId).trim())))
               );
             }
             if (Array.isArray(snap.abroadIds)) {
               const origAbrSet = new Set(snap.abroadIds.map(String));
-              const famNids = new Set((snap.individuals || []).map(i => (i.nationalId || '').trim()).filter(Boolean));
+              const famNids = new Set((snap.individuals || []).map(i => String(i.nationalId ?? '').trim()).filter(Boolean));
               const famIndIds = new Set((snap.individuals || []).map(i => String(i.id)));
               state.abroad = (state.abroad || []).filter(a =>
                 origAbrSet.has(String(a.id)) ||
-                (String(a.sourceFamId) !== String(cleanOld.id) && !famIndIds.has(String(a.sourceIndId)) && !(a.nationalId && famNids.has(a.nationalId.trim())))
+                (String(a.sourceFamId) !== String(cleanOld.id) && !famIndIds.has(String(a.sourceIndId)) && !(a.nationalId && famNids.has(String(a.nationalId).trim())))
               );
             }
           }

@@ -86,21 +86,21 @@
 
     function syncInjuredToIndividual(inj) {
       if (!inj) return;
-      const rawNid = toEnglishDigits(inj.nationalId || inj.idNum || inj.nid || '').trim();
+      const rawNid = toEnglishDigits(String(inj.nationalId || inj.idNum || inj.nid || '')).trim();
       const res = validateNationalId(rawNid, false);
       const cleanNid = (res.ok && res.nid && res.nid.length === 9) ? res.nid : '';
       if (!cleanNid) { delete inj.sourceIndId; return; }
       inj.nationalId = cleanNid;
-      let ind = (state.individuals || []).find(i => (i.nationalId || '').trim() === cleanNid);
+      let ind = (state.individuals || []).find(i => String(i.nationalId ?? '').trim() === cleanNid);
       if (ind) {
         inj.sourceIndId = ind.id;
       } else {
         const newInd = {
           id: generateUniqueId(), formNo: '—', branch: inj.branch || '', relCode: '', relation: '',
-          nationalId: cleanNid, fullName: (inj.name || inj.fullName || '').trim(),
+          nationalId: cleanNid, fullName: String(inj.name || inj.fullName || '').trim(),
           gender: 1, marital: '', dob: '', age: null, enrolled: 1, eduLevel: '',
           specCode: '', work: 2, jobCode: '', hasDiff: 1, diffType: 7,
-          diffOther: (inj.status || '').trim() === 'مصاب' ? '6' : '', isAbroad: 0, abroadCountry: ''
+          diffOther: String(inj.status ?? '').trim() === 'مصاب' ? '6' : '', isAbroad: 0, abroadCountry: ''
         };
         state.individuals.unshift(newInd);
         inj.sourceIndId = newInd.id;
@@ -109,10 +109,10 @@
 
     function getInjuredBadgeHtml(ind) {
       if (!ind) return '';
-      const indNid = (ind.nationalId || '').trim();
+      const indNid = String(ind.nationalId ?? '').trim();
       const injRec = (state.injured || []).find(x =>
         String(x.sourceIndId) === String(ind.id) ||
-        (indNid && (x.nationalId || x.idNum || x.nid || '').trim() === indNid)
+        (indNid && String(x.nationalId || x.idNum || x.nid || '').trim() === indNid)
       );
       if (!injRec) return '';
       if (injRec.isHealed) {
@@ -121,7 +121,7 @@
       if (injRec.isFreed) {
         return '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-semibold shrink-0">محرر</span>';
       }
-      const st = (injRec.status || injRec.state || 'مصاب').trim();
+      const st = String(injRec.status || injRec.state || 'مصاب').trim();
       const cls = st === 'أسير'
         ? 'bg-purple-50 text-purple-700 border-purple-200'
         : (st === 'مريض' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-700 border-amber-200');
@@ -131,11 +131,11 @@
     function syncDifficultyToInjured(personObj, isFam = false) {
       if (!personObj || Number(personObj.hasDiff) !== 1) return;
       if (String(personObj.diffOther || '').trim() !== '6') return;
-      const pNid = (personObj.nationalId || '').trim();
-      const pName = (isFam ? personObj.head : (personObj.fullName || personObj.name || '')).trim();
+      const pNid = String(personObj.nationalId ?? '').trim();
+      const pName = String(isFam ? personObj.head : (personObj.fullName || personObj.name || '')).trim();
       if (!pName) return;
       const already = (state.injured || []).some(x =>
-        (pNid && (x.nationalId || x.idNum || x.nid || '').trim() === pNid) ||
+        (pNid && String(x.nationalId || x.idNum || x.nid || '').trim() === pNid) ||
         (!isFam && personObj.id && String(x.sourceIndId) === String(personObj.id))
       );
       if (already) return;
@@ -924,7 +924,7 @@
         fields.innerHTML = `
           <div id="dec-dup-alert" class="hidden sm:col-span-2 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-medium leading-relaxed"></div>
           <div><label class="text-xs">الرقم</label><input name="recNo" value="${escapeHtml(d.recNo || nextRecNo)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
-          <div><label class="text-xs">الحالة *</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${['شهيد', 'متوفي'].map(opt => `<option value="${opt}" ${(d.status || '').trim() === opt ? 'selected' : ''}>${opt}</option>`).join('')}</select></div>
+          <div><label class="text-xs">الحالة *</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${['شهيد', 'متوفي'].map(opt => `<option value="${opt}" ${String(d.status ?? '').trim() === opt ? 'selected' : ''}>${opt}</option>`).join('')}</select></div>
           <div class="sm:col-span-2"><label class="text-xs">الاسم رباعي *</label><input name="name" value="${escapeHtml(d.name || '')}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="text-xs">رقم الهوية</label><input name="nationalId" value="${escapeHtml(d.nationalId || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
           <div><label class="text-xs">تاريخ الحالة</label><input name="date" value="${escapeHtml(d.date || '')}" placeholder="YYYY-MM-DD" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
@@ -964,7 +964,7 @@
         const displayRecNo = (item && item.id) ? (d.recNo || nextRecNo) : nextRecNo;
         fields.innerHTML = `
           <div><label class="text-xs font-semibold">الرقم (تسلسلي تلقائي)</label><input name="recNo" value="${escapeHtml(displayRecNo)}" readonly tabindex="-1" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed select-none text-sm num" /></div>
-          <div><label class="text-xs">الحالة *</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${['مصاب', 'مريض'].map(opt => `<option value="${opt}" ${(d.status || 'مصاب').trim() === opt ? 'selected' : ''}>${opt}</option>`).join('')}</select></div>
+          <div><label class="text-xs">الحالة *</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${['مصاب', 'مريض'].map(opt => `<option value="${opt}" ${String(d.status || 'مصاب').trim() === opt ? 'selected' : ''}>${opt}</option>`).join('')}</select></div>
           <div class="sm:col-span-2"><label class="text-xs">الاسم رباعي *</label><input name="name" value="${escapeHtml(d.name || '')}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="text-xs">رقم الهوية</label><input name="nationalId" value="${escapeHtml(d.nationalId || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
           <div><label class="text-xs">تاريخ الإصابة</label><input name="date" value="${escapeHtml(d.date || '')}" placeholder="YYYY-MM-DD" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
@@ -1060,7 +1060,7 @@
         fields.innerHTML = `
           <div class="sm:col-span-2"><label class="text-xs">الاسم *</label><input name="name" value="${escapeHtml(d.name)}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
           <div><label class="text-xs">رقم الهوية</label><input name="nationalId" value="${escapeHtml(d.nationalId || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm num" /></div>
-          <div><label class="text-xs">الحالة</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm"><option value="ارملة" ${(d.status || 'ارملة').trim() === 'ارملة' ? 'selected' : ''}>أرملة</option><option value="مطلقة" ${(d.status || '').trim() === 'مطلقة' ? 'selected' : ''}>مطلقة</option></select></div>
+          <div><label class="text-xs">الحالة</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm"><option value="ارملة" ${String(d.status || 'ارملة').trim() === 'ارملة' ? 'selected' : ''}>أرملة</option><option value="مطلقة" ${String(d.status ?? '').trim() === 'مطلقة' ? 'selected' : ''}>مطلقة</option></select></div>
           <div class="sm:col-span-2"><label class="text-xs">شرح / ملاحظات</label><input name="notes" value="${escapeHtml(d.notes || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>`;
       } else if (type === 'abroad') {
         fields.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';

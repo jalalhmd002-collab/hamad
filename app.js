@@ -410,7 +410,7 @@
       const deceasedNids = new Set();
       const deceasedSrcIds = new Set();
       (state.deceased || []).forEach(m => {
-        const st = (m.status || '').trim();
+        const st = String(m.status ?? '').trim();
         if (st === 'متوفي' || st === 'شهيد') {
           const nid = toEnglishDigits(String(m.nationalId || '')).trim();
           if (nid) deceasedNids.add(nid);
@@ -434,7 +434,7 @@
         if (abrNid && indByNid.has(abrNid)) {
           const ind = indByNid.get(abrNid);
           ind.isAbroad = 1;
-          ind.abroadCountry = (a.country || '').trim();
+          ind.abroadCountry = String(a.country ?? '').trim();
           a.sourceIndId = ind.id;
         } else {
           syncAbroadRecordToIndividual(a);
@@ -443,7 +443,7 @@
 
       // 5. ربط فوري لسجلات المصابين
       (state.injured || []).forEach(inj => {
-        const rawNid = toEnglishDigits(inj.nationalId || inj.idNum || inj.nid || '').trim();
+        const rawNid = toEnglishDigits(String(inj.nationalId || inj.idNum || inj.nid || '')).trim();
         if (rawNid && indByNid.has(rawNid)) {
           inj.sourceIndId = indByNid.get(rawNid).id;
         } else {
@@ -560,7 +560,7 @@
       });
 
       const nbCounts = {};
-      fams.forEach(f => { const nb = (f.neighborhood || 'غير محدد').trim(); nbCounts[nb] = (nbCounts[nb] || 0) + 1; });
+      fams.forEach(f => { const nb = String(f.neighborhood || 'غير محدد').trim(); nbCounts[nb] = (nbCounts[nb] || 0) + 1; });
       const topNb = Object.entries(nbCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
       const bNb = document.getElementById('badge-chart-nb');
       if (bNb) bNb.textContent = topNb.length + ' أحياء';
@@ -669,7 +669,7 @@
     }
 
     function populateDropdowns() {
-      const cSet = new Set(state.abroad.map(a => (a.country || '').trim()).filter(Boolean));
+      const cSet = new Set(state.abroad.map(a => String(a.country ?? '').trim()).filter(Boolean));
       const aCo = document.getElementById('a-country');
       if (aCo) {
         const curCo = aCo.value;
@@ -790,7 +790,7 @@
           <tbody>${slice.map(f => {
             const gCounts = getFamilyGenderCounts(f);
             const isFamHeadAbroad = Number(f.isAbroad ?? f.headIsAbroad) === 1;
-            const famAbroadCountry = (f.abroadCountry || f.headAbroadCountry || '').trim();
+            const famAbroadCountry = String(f.abroadCountry || f.headAbroadCountry || '').trim();
             const headAbroadBadge = isFamHeadAbroad
               ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-medium shrink-0">رب الأسرة خارج البلاد${famAbroadCountry ? ' - ' + escapeHtml(famAbroadCountry) : ''}</span>`
               : '';
@@ -822,7 +822,7 @@
         container.innerHTML = `<div class="p-2 sm:p-3 space-y-1.5">${slice.map(f => {
           const gCounts = getFamilyGenderCounts(f);
           const isFamHeadAbroad = Number(f.isAbroad ?? f.headIsAbroad) === 1;
-          const famAbroadCountry = (f.abroadCountry || f.headAbroadCountry || '').trim();
+          const famAbroadCountry = String(f.abroadCountry || f.headAbroadCountry || '').trim();
           const headAbroadBadge = isFamHeadAbroad
             ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-medium shrink-0">رب الأسرة خارج البلاد${famAbroadCountry ? ' - ' + escapeHtml(famAbroadCountry) : ''}</span>`
             : '';
@@ -992,7 +992,7 @@
       const co = document.getElementById('a-country')?.value || '';
       const linkFilter = document.getElementById('a-link-filter')?.value || '';
       const allAbr = state.abroad || [];
-      const linkedCnt = allAbr.filter(a => /^\d{9}$/.test((a.nationalId || '').trim())).length;
+      const linkedCnt = allAbr.filter(a => /^\d{9}$/.test(String(a.nationalId ?? '').trim())).length;
       const waitingCnt = allAbr.length - linkedCnt;
 
       const aSumEl = document.getElementById('a-summary');
@@ -1005,11 +1005,11 @@
 
       const list = allAbr.filter((a, idx) => {
         const recNum = a.recNo || (idx + 1);
-        const hasValidId = /^\d{9}$/.test((a.nationalId || '').trim());
+        const hasValidId = /^\d{9}$/.test(String(a.nationalId ?? '').trim());
         if (linkFilter === 'linked' && !hasValidId) return false;
         if (linkFilter === 'waiting' && hasValidId) return false;
         if (q && !normalizeArabic(`${recNum} ${a.name} ${a.nationalId || ''} ${a.country} ${decodeBranch(a.branch)}`).includes(q)) return false;
-        if (co && (a.country || '').trim() !== co) return false;
+        if (co && String(a.country ?? '').trim() !== co) return false;
         return true;
       });
       const countEl = document.getElementById('a-result-count');
@@ -1032,7 +1032,7 @@
             <th class="no-print text-center w-14">المزيد</th>
           </tr></thead>
           <tbody>${slice.map((a, idx) => {
-            const isWait = !/^\d{9}$/.test((a.nationalId || '').trim());
+            const isWait = !/^\d{9}$/.test(String(a.nationalId ?? '').trim());
             const waitBadge = isWait ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-normal shrink-0">بانتظار رقم الهوية (غير مربوط)</span>` : '';
             return `<tr>
             <td class="num font-normal text-blue-700 whitespace-nowrap">${escapeHtml(a.recNo || (start + idx + 1))}</td>
@@ -1046,7 +1046,7 @@
           }).join('')}</tbody></table></div>`;
       } else {
         container.innerHTML = `<div class="p-2 sm:p-3 space-y-1.5">${slice.map((a, idx) => {
-          const isWait = !/^\d{9}$/.test((a.nationalId || '').trim());
+          const isWait = !/^\d{9}$/.test(String(a.nationalId ?? '').trim());
           const waitBadge = isWait ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-normal shrink-0">بانتظار رقم الهوية (غير مربوط)</span>` : '';
           return `
           <div class="compact-family-card select-none">
@@ -1435,7 +1435,7 @@
         container.innerHTML = `<div class="p-2 sm:p-3 space-y-1.5">${slice.map((m, idx) => {
           const rowSeq = start + idx + 1;
           m.recNo = rowSeq;
-          const mStatus = (m.status || m.state || 'شهيد').trim();
+          const mStatus = String(m.status || m.state || 'شهيد').trim();
           const mName = m.name || m.fullName || '—';
           const mNid = m.nationalId || m.idNum || m.nid || '—';
           const mDate = m.date || m.caseDate || '—';
@@ -1480,13 +1480,13 @@
             <tbody class="divide-y divide-slate-100">${slice.map((m, idx) => {
               const rowSeq = start + idx + 1;
               m.recNo = rowSeq;
-              const mStatus = (m.status || m.state || 'شهيد').trim();
+              const mStatus = String(m.status || m.state || 'شهيد').trim();
               const colCls = mStatus === 'شهيد' ? 'text-rose-700 font-medium' : 'text-slate-700 font-normal';
               const mName = m.name || m.fullName || '—';
               const mNid = m.nationalId || '—';
               const mDate = m.date || '—';
-              const mPlace = m.place || '—';
-              const mDesc = (m.desc || m.notes || m.details || '').trim();
+              const mPlace = String(m.place || '—');
+              const mDesc = String(m.desc || m.notes || m.details || '').trim();
               const truncatedDesc = mDesc ? (mDesc.length > 30 ? mDesc.slice(0, 30).trim() + '...' : mDesc) : '—';
               const truncatedPlace = mPlace ? (mPlace.length > 20 ? mPlace.slice(0, 20).trim() + '...' : mPlace) : '—';
               return `<tr class="hover:bg-slate-50/80 transition-colors">
@@ -1565,7 +1565,7 @@
         container.innerHTML = `<div class="p-2 sm:p-3 space-y-1.5">${slice.map((m, idx) => {
           const rowSeq = start + idx + 1;
           m.recNo = rowSeq;
-          const mStatus = (m.status || m.state || 'مصاب').trim();
+          const mStatus = String(m.status || m.state || 'مصاب').trim();
           const mName = m.name || m.fullName || '—';
           const mNid = m.nationalId || m.idNum || m.nid || '—';
           const mDate = m.date || m.caseDate || '—';
@@ -1580,7 +1580,7 @@
                 <h3 class="text-[14px] sm:text-[15.5px] font-normal text-slate-900 truncate">${escapeHtml(mName)}</h3>
                 <span class="text-[12.5px] ${colCls} font-normal shrink-0">(${escapeHtml(mStatus)})</span>
                 ${m.isHealed ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-semibold shrink-0">تم الشفاء</span>' : ''}
-                ${!(mNid && mNid !== '—' && validateNationalId(mNid, false).ok && toEnglishDigits(mNid).trim().length === 9) ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-normal shrink-0">بانتظار رقم الهوية (غير مربوط)</span>' : ''}
+                ${!(mNid && mNid !== '—' && validateNationalId(mNid, false).ok && toEnglishDigits(String(mNid ?? '')).trim().length === 9) ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-normal shrink-0">بانتظار رقم الهوية (غير مربوط)</span>' : ''}
               </div>
               <button type="button" data-action-menu="injured" data-id="${m.id}" aria-label="خيارات" class="w-8 h-8 inline-flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-lg leading-none no-print cursor-pointer shrink-0">⋮</button>
             </div>
@@ -1612,16 +1612,16 @@
             <tbody class="divide-y divide-slate-100">${slice.map((m, idx) => {
               const rowSeq = start + idx + 1;
               m.recNo = rowSeq;
-              const mStatus = (m.status || m.state || 'مصاب').trim();
+              const mStatus = String(m.status || m.state || 'مصاب').trim();
               const colCls = mStatus === 'مصاب' ? 'text-amber-700' : 'text-sky-700';
               const mName = m.name || m.fullName || '—';
               const mNid = m.nationalId || '—';
               const mDate = m.date || '—';
-              const mPlace = m.place || '—';
-              const mDesc = (m.desc || m.notes || m.details || '').trim();
+              const mPlace = String(m.place || '—');
+              const mDesc = String(m.desc || m.notes || m.details || '').trim();
               const truncatedDesc = mDesc ? (mDesc.length > 30 ? mDesc.slice(0, 30).trim() + '...' : mDesc) : '—';
               const truncatedPlace = mPlace ? (mPlace.length > 20 ? mPlace.slice(0, 20).trim() + '...' : mPlace) : '—';
-              const hasNidValid = m.nationalId && validateNationalId(m.nationalId, false).ok && toEnglishDigits(m.nationalId).trim().length === 9;
+              const hasNidValid = m.nationalId && validateNationalId(m.nationalId, false).ok && toEnglishDigits(String(m.nationalId ?? '')).trim().length === 9;
               return `<tr class="hover:bg-slate-50/80 transition-colors">
                 <td class="py-2 px-2 num font-semibold text-center text-blue-700 whitespace-nowrap">${rowSeq}</td>
                 <td class="py-2 px-2 font-normal ${colCls} text-center whitespace-nowrap">${escapeHtml(mStatus)}</td>
@@ -1750,7 +1750,7 @@
           const mNid = m.nationalId || m.idNum || m.nid || '—';
           const mDate = m.date || m.caseDate || '—';
           const mPlace = m.place || m.location || '—';
-          const mDesc = (m.desc || m.notes || m.details || '').trim();
+          const mDesc = String(m.desc || m.notes || m.details || '').trim();
           return `
           <div class="compact-family-card select-none">
             <div class="flex items-center justify-between gap-2">
@@ -1759,7 +1759,7 @@
                 <h3 class="text-[14px] sm:text-[15.5px] font-normal text-slate-900 truncate">${escapeHtml(mName)}</h3>
                 <span class="text-[12.5px] text-purple-700 font-normal shrink-0">(أسير)</span>
                 ${m.isFreed ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-semibold shrink-0">محرر</span>' : ''}
-                ${!(mNid && mNid !== '—' && validateNationalId(mNid, false).ok && toEnglishDigits(mNid).trim().length === 9) ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-normal shrink-0">بانتظار رقم الهوية (غير مربوط)</span>' : ''}
+                ${!(mNid && mNid !== '—' && validateNationalId(mNid, false).ok && toEnglishDigits(String(mNid ?? '')).trim().length === 9) ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-normal shrink-0">بانتظار رقم الهوية (غير مربوط)</span>' : ''}
               </div>
               <button type="button" data-action-menu="injured" data-id="${m.id}" aria-label="خيارات" class="w-8 h-8 inline-flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 text-lg leading-none no-print cursor-pointer shrink-0">⋮</button>
             </div>
@@ -1794,10 +1794,10 @@
               const mName = m.name || m.fullName || '—';
               const mNid = m.nationalId || '—';
               const mDate = m.date || '—';
-              const mPlace = m.place || '—';
-              const mDesc = (m.desc || m.notes || m.details || '').trim();
+              const mPlace = String(m.place || '—');
+              const mDesc = String(m.desc || m.notes || m.details || '').trim();
               const truncatedDesc = mDesc ? (mDesc.length > 32 ? mDesc.slice(0, 32).trim() + '...' : mDesc) : '—';
-              const hasNidValid = m.nationalId && validateNationalId(m.nationalId, false).ok && toEnglishDigits(m.nationalId).trim().length === 9;
+              const hasNidValid = m.nationalId && validateNationalId(m.nationalId, false).ok && toEnglishDigits(String(m.nationalId ?? '')).trim().length === 9;
               return `<tr class="hover:bg-slate-50/80 transition-colors">
               <td class="py-2 px-2 num font-semibold text-center text-blue-700 whitespace-nowrap">${rowSeq}</td>
               <td class="py-2 px-2 font-medium text-slate-900 truncate" title="${escapeHtml(mName)}">
@@ -1828,7 +1828,7 @@
         if (calc !== null && calc !== undefined) return calc;
       }
       if (o && o.age !== undefined && o.age !== null && o.age !== '') {
-        const n = Number(toEnglishDigits(o.age).trim());
+        const n = Number(toEnglishDigits(String(o.age ?? '')).trim());
         if (Number.isFinite(n)) return n;
       }
       return null;
@@ -1865,8 +1865,8 @@
 
     function matchDeceasedToChild(dec, ind) {
       if (!dec || !ind) return false;
-      const indNid = toEnglishDigits(ind.nationalId || '').trim();
-      const decNid = toEnglishDigits(dec.nationalId || '').trim();
+      const indNid = toEnglishDigits(String(ind.nationalId ?? '')).trim();
+      const decNid = toEnglishDigits(String(dec.nationalId ?? '')).trim();
       if (indNid && decNid && indNid === decNid) return false;
       const decTokens = getNameTokens(dec.name || dec.fullName || '');
       const indTokens = getNameTokens(ind.fullName || ind.name || '');
@@ -1897,7 +1897,7 @@
       const fam = (state.families || []).find(f => String(f.formNo) === String(ind.formNo));
       const allFamInds = (state.individuals || []).filter(i => String(i.formNo) === String(ind.formNo));
       const motherInd = allFamInds.find(i => Number(i.gender) === 2 && (getRelationRole(i.relation).isSpouse || Number(i.marital) === 3 || (getOrphanLiveAge(i) ?? 0) >= 18) && String(i.id) !== String(ind.id));
-      const womanRec = motherInd ? (state.women || []).find(w => (w.nationalId && motherInd.nationalId && toEnglishDigits(w.nationalId).trim() === toEnglishDigits(motherInd.nationalId).trim()) || matchNamesFirst3Tokens(w.name, motherInd.fullName)) : null;
+      const womanRec = motherInd ? (state.women || []).find(w => (w.nationalId && motherInd.nationalId && toEnglishDigits(String(w.nationalId ?? '')).trim() === toEnglishDigits(String(motherInd.nationalId ?? '')).trim()) || matchNamesFirst3Tokens(w.name, motherInd.fullName)) : null;
       let guardianName = '';
       let guardianRel = 'الأم';
       if (motherInd) {
@@ -1916,16 +1916,16 @@
         formNo: String(ind.formNo || ''),
         branch: String(ind.branch || fam?.branch || ''),
         fullName: ind.fullName || '',
-        nationalId: toEnglishDigits(ind.nationalId || '').trim(),
+        nationalId: toEnglishDigits(String(ind.nationalId ?? '')).trim(),
         dob: ind.dob || '',
         age: age !== null ? String(age) : '',
         gender: Number(ind.gender) === 2 ? '2' : '1',
         isAbroad: Number(ind.isAbroad) === 1 ? 1 : 0,
-        abroadCountry: (ind.abroadCountry || '').trim(),
+        abroadCountry: String(ind.abroadCountry ?? '').trim(),
         orphanType: 'يتيم الأب',
         deceasedId: String(dec.id || ''),
         deceasedName: dec.name || '',
-        deathCause: (dec.status || 'شهيد').trim(),
+        deathCause: String(dec.status || 'شهيد').trim(),
         deathDate: dec.date || '',
         guardianName,
         guardianRel,
@@ -1942,11 +1942,11 @@
     }
 
     function isOrphanAlreadyRecorded(ind) {
-      const nid = toEnglishDigits(ind.nationalId || '').trim();
+      const nid = toEnglishDigits(String(ind.nationalId ?? '')).trim();
       const normName = normalizeCompoundName(ind.fullName || '');
       return (state.orphans || []).some(o =>
         (o.sourceIndId && String(o.sourceIndId) === String(ind.id)) ||
-        (nid && toEnglishDigits(o.nationalId || '').trim() === nid) ||
+        (nid && toEnglishDigits(String(o.nationalId ?? '')).trim() === nid) ||
         (normName && normalizeCompoundName(o.fullName || '') === normName && String(o.formNo || '') === String(ind.formNo || ''))
       );
     }
@@ -1957,11 +1957,11 @@
         const byId = (state.individuals || []).find(i => String(i.id) === String(w.sourceIndId));
         if (byId) return byId;
       }
-      const wNid = toEnglishDigits(w.nationalId || w.idNum || w.nid || '').trim();
+      const wNid = toEnglishDigits(String(w.nationalId || w.idNum || w.nid || '')).trim();
       if (wNid) {
-        const byNid = (state.individuals || []).find(i => toEnglishDigits(i.nationalId || '').trim() === wNid);
+        const byNid = (state.individuals || []).find(i => toEnglishDigits(String(i.nationalId ?? '')).trim() === wNid);
         if (byNid) return byNid;
-        const famByNid = (state.families || []).find(f => toEnglishDigits(f.nationalId || '').trim() === wNid);
+        const famByNid = (state.families || []).find(f => toEnglishDigits(String(f.nationalId ?? '')).trim() === wNid);
         if (famByNid) {
           return {
             id: famByNid.id,
@@ -1976,9 +1976,9 @@
           };
         }
       }
-      const wNameRaw = (w.name || w.fullName || '').trim();
+      const wNameRaw = String(w.name || w.fullName || '').trim();
       if (wNameRaw) {
-        const byExact = (state.individuals || []).find(i => (i.fullName || '').trim() === wNameRaw);
+        const byExact = (state.individuals || []).find(i => String(i.fullName ?? '').trim() === wNameRaw);
         if (byExact) return byExact;
         const wNorm = normalizeCompoundName(wNameRaw);
         if (wNorm) {
@@ -1992,12 +1992,12 @@
     function getOrphansForWoman(w) {
       if (!w) return [];
       const wId = String(w.id || '');
-      const wNameRaw = (w.name || w.fullName || '').trim();
-      const wNid = toEnglishDigits(w.nationalId || w.idNum || w.nid || '').trim();
+      const wNameRaw = String(w.name || w.fullName || '').trim();
+      const wNid = toEnglishDigits(String(w.nationalId || w.idNum || w.nid || '')).trim();
       return (state.orphans || []).filter(o => {
         if (wId && String(o.guardianWomanId || '') === wId) return true;
-        if (wNameRaw && (o.guardianName || '').trim() === wNameRaw) return true;
-        if (wNid && toEnglishDigits(o.guardianNid || o.nationalId || '').trim() === wNid) return true;
+        if (wNameRaw && String(o.guardianName ?? '').trim() === wNameRaw) return true;
+        if (wNid && toEnglishDigits(String(o.guardianNid || o.nationalId || '')).trim() === wNid) return true;
         return false;
       });
     }
@@ -2027,7 +2027,7 @@
     function buildOrphanFromWidowChild(w, motherInd, childInd, age) {
       const fam = (state.families || []).find(f => String(f.formNo) === String(childInd.formNo));
       const matchedDec = findMatchingDeceasedForOrphan(childInd, normalizeCompoundName(w?.name || motherInd?.fullName || ''));
-      const motherName = (w?.name || motherInd?.fullName || '').trim();
+      const motherName = String(w?.name || motherInd?.fullName || '').trim();
       const motherDeceased = (state.deceased || []).find(d => matchNamesFirst3Tokens(d.name || '', motherName));
       const notesNorm = normalizeArabic(w?.notes || '');
       const nextRecNo = Math.max(0, ...(state.orphans || []).map(o => Number(o.recNo) || 0)) + 1;
@@ -2039,16 +2039,16 @@
         formNo: String(childInd.formNo || motherInd?.formNo || ''),
         branch: String(childInd.branch || motherInd?.branch || fam?.branch || ''),
         fullName: childInd.fullName || '',
-        nationalId: toEnglishDigits(childInd.nationalId || '').trim(),
+        nationalId: toEnglishDigits(String(childInd.nationalId ?? '')).trim(),
         dob: childInd.dob || '',
         age: age !== null ? String(age) : '',
         gender: Number(childInd.gender) === 2 ? '2' : '1',
         isAbroad: Number(childInd.isAbroad) === 1 ? 1 : 0,
-        abroadCountry: (childInd.abroadCountry || '').trim(),
+        abroadCountry: String(childInd.abroadCountry ?? '').trim(),
         orphanType: motherDeceased ? 'يتيم الأبوين' : 'يتيم الأب',
         deceasedId: matchedDec ? String(matchedDec.id || '') : '',
         deceasedName: matchedDec ? (matchedDec.name || '') : '',
-        deathCause: matchedDec ? ((matchedDec.status || 'شهيد').trim()) : (notesNorm.includes('شهيد') ? 'شهيد' : 'وفاة طبيعية'),
+        deathCause: matchedDec ? (String(matchedDec.status || 'شهيد').trim()) : (notesNorm.includes('شهيد') ? 'شهيد' : 'وفاة طبيعية'),
         deathDate: matchedDec ? (matchedDec.date || '') : '',
         guardianName: motherName || (fam?.head || ''),
         guardianRel: motherName ? 'الأم' : 'الجد / رب الأسرة',
@@ -2101,7 +2101,7 @@
 
       (state.individuals || []).forEach(i => {
         indById.set(String(i.id), i);
-        const nid = toEnglishDigits(i.nationalId || '').trim();
+        const nid = toEnglishDigits(String(i.nationalId ?? '')).trim();
         if (nid) indByNid.set(nid, i);
         const n = normalizeCompoundName(i.fullName || '');
         if (n) indByNormName.set(n, i);
@@ -2125,7 +2125,7 @@
       // =========================================================================
       state.orphans = state.orphans.filter(o => {
         const oSrcId = String(o.sourceIndId || '').trim();
-        const oNid = toEnglishDigits(o.nationalId || '').trim();
+        const oNid = toEnglishDigits(String(o.nationalId ?? '')).trim();
         const oNormName = normalizeCompoundName(o.fullName || '');
         const oFormNo = String(o.formNo || '');
 
@@ -2152,7 +2152,7 @@
 
         // هل والد الطفل مسجل بالاسم أو الهوية في شاشة الشهداء والمتوفين؟
         const isFatherInDeceased = (state.deceased || []).some(dec => {
-          const decNid = toEnglishDigits(dec.nationalId || '').trim();
+          const decNid = toEnglishDigits(String(dec.nationalId ?? '')).trim();
           if (o.deceasedId && (String(dec.id) === String(o.deceasedId) || decNid === toEnglishDigits(String(o.deceasedId)).trim())) return true;
           return matchDeceasedToChild(dec, childInd);
         });
@@ -2172,8 +2172,8 @@
 
         // هل والد الطفل حي في الأفراد وغير مسجل في الشهداء والمتوفين؟
         const isFatherAliveAndNotDeceased = fatherLivingInd && !(state.deceased || []).some(dec => {
-          const dNid = toEnglishDigits(dec.nationalId || '').trim();
-          const fNid = toEnglishDigits(fatherLivingInd.nationalId || '').trim();
+          const dNid = toEnglishDigits(String(dec.nationalId ?? '')).trim();
+          const fNid = toEnglishDigits(String(fatherLivingInd.nationalId ?? '')).trim();
           if (dNid && fNid && dNid === fNid) return true;
           return matchDeceasedToChild(dec, fatherLivingInd);
         });
@@ -2220,7 +2220,7 @@
 
       state.orphans.forEach(o => {
         if (o.sourceIndId) orphansBySrcId.set(String(o.sourceIndId), o);
-        const nid = toEnglishDigits(o.nationalId || '').trim();
+        const nid = toEnglishDigits(String(o.nationalId ?? '')).trim();
         if (nid) orphansByNid.set(nid, o);
         const fNo = String(o.formNo || '');
         const normN = normalizeCompoundName(o.fullName || '');
@@ -2228,7 +2228,7 @@
       });
 
       const addOrEnrich = (rec) => {
-        const nid = toEnglishDigits(rec.nationalId || '').trim();
+        const nid = toEnglishDigits(String(rec.nationalId ?? '')).trim();
         const srcId = String(rec.sourceIndId || '').trim();
         if ((srcId && excludedSet.has(srcId)) || (nid && excludedSet.has(nid))) return;
         const normName = normalizeCompoundName(rec.fullName || '');
@@ -2260,7 +2260,7 @@
       const famByNid = new Map();
       const famByNormHead = new Map();
       (state.families || []).forEach(f => {
-        const fnid = toEnglishDigits(f.nationalId || '').trim();
+        const fnid = toEnglishDigits(String(f.nationalId ?? '')).trim();
         if (fnid) famByNid.set(fnid, f);
         const hn = normalizeCompoundName(f.head || '');
         if (hn) famByNormHead.set(hn, f);
@@ -2272,7 +2272,7 @@
           const byId = indById.get(String(w.sourceIndId));
           if (byId) return byId;
         }
-        const wNid = toEnglishDigits(w.nationalId || w.idNum || w.nid || '').trim();
+        const wNid = toEnglishDigits(String(w.nationalId || w.idNum || w.nid || '')).trim();
         if (wNid) {
           const byNid = indByNid.get(wNid);
           if (byNid) return byNid;
@@ -2377,8 +2377,8 @@
           const sig = decTokens[0] + ' ' + decTokens[1];
           const candidateChildren = indByFatherSig.get(sig) || [];
           candidateChildren.forEach(({ ind, toks: indTokens }) => {
-            const indNid = toEnglishDigits(ind.nationalId || '').trim();
-            const decNid = toEnglishDigits(dec.nationalId || '').trim();
+            const indNid = toEnglishDigits(String(ind.nationalId ?? '')).trim();
+            const decNid = toEnglishDigits(String(dec.nationalId ?? '')).trim();
             if (indNid && decNid && indNid === decNid) return;
             if (decTokens.join(' ') === indTokens.join(' ')) return;
             let matched = false;
@@ -2429,8 +2429,8 @@
     // =========================================================================
     function getOrphanMotherInfo(o) {
       if (!o) return { name: '—', status: '—' };
-      let motherName = (o.motherName || '').trim();
-      let motherStatus = (o.motherStatus || '').trim();
+      let motherName = String(o.motherName ?? '').trim();
+      let motherStatus = String(o.motherStatus ?? '').trim();
       let womanRec = null;
 
       // 1. البحث عبر معرّف السيدة المرتبطة إن وجد
@@ -2445,7 +2445,7 @@
         if (femaleHeadOrWidow) {
           if (!motherName) motherName = femaleHeadOrWidow.fullName;
           if (!motherStatus) motherStatus = Number(femaleHeadOrWidow.marital) === 3 ? 'أرملة' : 'معيلة';
-          womanRec = (state.women || []).find(w => (w.nationalId && femaleHeadOrWidow.nationalId && toEnglishDigits(w.nationalId).trim() === toEnglishDigits(femaleHeadOrWidow.nationalId).trim()) || matchNamesFirst3Tokens(w.name, femaleHeadOrWidow.fullName));
+          womanRec = (state.women || []).find(w => (w.nationalId && femaleHeadOrWidow.nationalId && toEnglishDigits(String(w.nationalId ?? '')).trim() === toEnglishDigits(String(femaleHeadOrWidow.nationalId ?? '')).trim()) || matchNamesFirst3Tokens(w.name, femaleHeadOrWidow.fullName));
         } else {
           const anyMother = famMembers.find(i => Number(i.gender) === 2 && (Number(i.relation) === 1 || Number(i.relation) === 3));
           if (anyMother) {
@@ -2457,13 +2457,13 @@
 
       // 3. البحث عبر اسم الوصي إذا كانت الوصية هي الأم
       if (!motherName && o.guardianName && (!o.guardianRel || o.guardianRel === 'الأم' || o.guardianRel.includes('أم'))) {
-        motherName = o.guardianName.trim();
+        motherName = String(o.guardianName ?? '').trim();
         if (!motherStatus) motherStatus = 'معيلة';
       }
 
       // 4. مطابقة السيدة من سجل السيدات إن وُجدت
       if (womanRec) {
-        if (!motherName) motherName = (womanRec.name || '').trim();
+        if (!motherName) motherName = String(womanRec.name ?? '').trim();
         if (!motherStatus) {
           const st = normalizeArabic(womanRec.status || '');
           motherStatus = st.includes('ارمل') ? 'أرملة' : (st.includes('مطلق') ? 'مطلقة' : 'معيلة');
@@ -2492,7 +2492,7 @@
         }
         const orpBranch = o.branch || (state.families.find(f => String(f.formNo) === String(o.formNo))?.branch) || '';
         if (br && !matchesBranch(orpBranch, br)) return false;
-        if (sp && (o.sponsorshipStatus || 'غير مكفول').trim() !== sp) return false;
+        if (sp && String(o.sponsorshipStatus || 'غير مكفول').trim() !== sp) return false;
         const liveAge = getOrphanLiveAge(o);
         if (ageF === 'under18' && (liveAge === null || liveAge >= 18)) return false;
         if (ageF === '18plus' && (liveAge === null || liveAge < 18)) return false;
@@ -2688,11 +2688,11 @@ function getFilteredPrisoners() {
       const allAbr = state.abroad || [];
       return allAbr.filter((a, idx) => {
         const recNum = a.recNo || (idx + 1);
-        const hasValidId = /^\d{9}$/.test((a.nationalId || '').trim());
+        const hasValidId = /^\d{9}$/.test(String(a.nationalId ?? '').trim());
         if (linkFilter === 'linked' && !hasValidId) return false;
         if (linkFilter === 'waiting' && hasValidId) return false;
         if (q && !normalizeArabic(`${recNum} ${a.name} ${a.nationalId || ''} ${a.country} ${decodeBranch(a.branch)}`).includes(q)) return false;
-        if (co && (a.country || '').trim() !== co) return false;
+        if (co && String(a.country ?? '').trim() !== co) return false;
         return true;
       });
     }
@@ -2830,7 +2830,7 @@ function getFilteredPrisoners() {
         if (!list.length) { showToast('لا توجد بيانات خارج البلاد مطابقة للتصدير'); return; }
         const headers = ['الرقم', 'الفرع', 'الاسم', 'رقم الهوية', 'الدولة', 'حالة الارتباط', 'الجوال'];
         const rows = list.map((abr, idx) => {
-          const hasValidId = /^\d{9}$/.test((abr.nationalId || '').trim());
+          const hasValidId = /^\d{9}$/.test(String(abr.nationalId ?? '').trim());
           return [
             abr.recNo || (idx + 1), decodeBranch(abr.branch), abr.name || '', abr.nationalId || '',
             abr.country || '', hasValidId ? 'مربوط بالنظام' : 'بانتظار الهوية', abr.mobile || ''
@@ -2929,7 +2929,7 @@ function getFilteredPrisoners() {
       const sumEl = document.getElementById('orp-summary');
       const totalCnt = allOrps.length;
       const under18Cnt = allOrps.filter(o => { const a = getOrphanLiveAge(o); return a !== null && a < 18; }).length;
-      const sponsoredCnt = allOrps.filter(o => (o.sponsorshipStatus || '').trim() === 'مكفول').length;
+      const sponsoredCnt = allOrps.filter(o => String(o.sponsorshipStatus ?? '').trim() === 'مكفول').length;
       const unsponsoredCnt = totalCnt - sponsoredCnt;
 
       if (sumEl) {
@@ -2975,8 +2975,8 @@ function getFilteredPrisoners() {
           const isAgeUnknown = liveAge === null;
           const linkedInd = o.sourceIndId ? (state.individuals || []).find(i => String(i.id) === String(o.sourceIndId)) : null;
           const isOrpAbroad = Number(o.isAbroad) === 1 || (linkedInd && Number(linkedInd.isAbroad) === 1);
-          const abroadCountry = (o.abroadCountry || linkedInd?.abroadCountry || '').trim();
-          const isSponsored = (o.sponsorshipStatus || '').trim() === 'مكفول';
+          const abroadCountry = String(o.abroadCountry || linkedInd?.abroadCountry || '').trim();
+          const isSponsored = String(o.sponsorshipStatus ?? '').trim() === 'مكفول';
           return `
           <div class="compact-family-card select-none">
             <div class="flex items-center justify-between gap-2">
@@ -3016,8 +3016,8 @@ function getFilteredPrisoners() {
             const isAgeUnknown = liveAge === null;
             const linkedInd = o.sourceIndId ? (state.individuals || []).find(i => String(i.id) === String(o.sourceIndId)) : null;
             const isOrpAbroad = Number(o.isAbroad) === 1 || (linkedInd && Number(linkedInd.isAbroad) === 1);
-            const abroadCountry = (o.abroadCountry || linkedInd?.abroadCountry || '').trim();
-            const isSponsored = (o.sponsorshipStatus || '').trim() === 'مكفول';
+            const abroadCountry = String(o.abroadCountry || linkedInd?.abroadCountry || '').trim();
+            const isSponsored = String(o.sponsorshipStatus ?? '').trim() === 'مكفول';
             return `<tr>
             <td class="num font-normal text-blue-700">${escapeHtml(recNo)}</td>
             <td class="font-normal text-slate-700 whitespace-nowrap">${escapeHtml(decodeBranch(o.branch))}</td>
@@ -3097,7 +3097,7 @@ function getFilteredPrisoners() {
     function exportOrphansCsv(onlyUnsponsored = false) {
       if (!state.isAdmin) return;
       const priorityWeight = (t) => {
-        const s = (t || '').trim();
+        const s = String(t ?? '').trim();
         if (s === 'يتيم الأبوين') return 0;
         if (s === 'يتيم الأب') return 1;
         return 2;
@@ -3107,7 +3107,7 @@ function getFilteredPrisoners() {
         return fam && fam.income !== '' && fam.income !== undefined ? (Number(fam.income) || 0) : 999999;
       };
       let rows = (state.orphans || []).slice();
-      if (onlyUnsponsored) rows = rows.filter(o => (o.sponsorshipStatus || 'غير مكفول').trim() !== 'مكفول');
+      if (onlyUnsponsored) rows = rows.filter(o => String(o.sponsorshipStatus || 'غير مكفول').trim() !== 'مكفول');
       rows.sort((a, b) => {
         const pw = priorityWeight(a.orphanType) - priorityWeight(b.orphanType);
         if (pw !== 0) return pw;
@@ -3341,7 +3341,7 @@ function getFilteredPrisoners() {
       });
 
       sortedRaw.forEach(i => {
-        const nid = toEnglishDigits(i.nationalId || '').trim();
+        const nid = toEnglishDigits(String(i.nationalId ?? '')).trim();
         const normName = normalizeCompoundName(i.fullName || i.name || '');
         if (nid && nid.length === 9) {
           if (seenNids.has(nid)) return;
@@ -4029,11 +4029,11 @@ function getFilteredPrisoners() {
             const famMembers = state.individuals.filter(i => String(i.formNo) === famFormNo);
             const memberIds = famMembers.map(i => String(i.id));
             const memberIdSet = new Set(memberIds);
-            const memberNids = new Set(famMembers.map(i => (i.nationalId || '').trim()).filter(Boolean));
-            if (item.nationalId) memberNids.add(item.nationalId.trim());
+            const memberNids = new Set(famMembers.map(i => String(i.nationalId ?? '').trim()).filter(Boolean));
+            if (item.nationalId) memberNids.add(String(item.nationalId).trim());
 
-            const delAbroadIds = state.abroad.filter(a => String(a.sourceFamId) === String(item.id) || memberIdSet.has(String(a.sourceIndId)) || (a.nationalId && memberNids.has(a.nationalId.trim()))).map(a => String(a.id));
-            const delWomenIds = state.women.filter(w => memberIdSet.has(String(w.sourceIndId)) || (w.nationalId && memberNids.has(w.nationalId.trim()))).map(w => String(w.id));
+            const delAbroadIds = state.abroad.filter(a => String(a.sourceFamId) === String(item.id) || memberIdSet.has(String(a.sourceIndId)) || (a.nationalId && memberNids.has(String(a.nationalId).trim()))).map(a => String(a.id));
+            const delWomenIds = state.women.filter(w => memberIdSet.has(String(w.sourceIndId)) || (w.nationalId && memberNids.has(String(w.nationalId).trim()))).map(w => String(w.id));
 
             state.individuals = state.individuals.filter(i => String(i.formNo) !== famFormNo);
             state.abroad = state.abroad.filter(a => !delAbroadIds.includes(String(a.id)));
@@ -4059,10 +4059,10 @@ function getFilteredPrisoners() {
         else if (act === 'del-ind' && state.isAdmin) {
           const item = state.individuals.find(x => String(x.id) === String(id));
           if (item && await askConfirm('حذف فرد', `هل أنت متأكد من حذف "${item.fullName}"؟`)) {
-            const indNid = (item.nationalId || '').trim();
+            const indNid = String(item.nationalId ?? '').trim();
             const indFormNo = item.formNo;
-            const delAbr = state.abroad.filter(a => String(a.sourceIndId) === String(id) || (indNid && (a.nationalId || '').trim() === indNid)).map(a => String(a.id));
-            const delWom = state.women.filter(w => String(w.sourceIndId) === String(id) || (indNid && (w.nationalId || '').trim() === indNid)).map(w => String(w.id));
+            const delAbr = state.abroad.filter(a => String(a.sourceIndId) === String(id) || (indNid && String(a.nationalId ?? '').trim() === indNid)).map(a => String(a.id));
+            const delWom = state.women.filter(w => String(w.sourceIndId) === String(id) || (indNid && String(w.nationalId ?? '').trim() === indNid)).map(w => String(w.id));
             state.individuals = state.individuals.filter(x => String(x.id) !== String(id));
             state.abroad = state.abroad.filter(a => !delAbr.includes(String(a.id)));
             state.women = state.women.filter(w => !delWom.includes(String(w.id)));
@@ -4117,7 +4117,7 @@ function getFilteredPrisoners() {
           if (orpItem && await askConfirm('حذف سجل يتيم', 'هل تريد حذف سجل هذا اليتيم؟')) {
             if (!Array.isArray(state.excludedOrphanIds)) state.excludedOrphanIds = [];
             const exIndId = String(orpItem.sourceIndId || '').trim();
-            const exNid = toEnglishDigits(orpItem.nationalId || '').trim();
+            const exNid = toEnglishDigits(String(orpItem.nationalId ?? '')).trim();
             if (exIndId && !state.excludedOrphanIds.includes(exIndId)) state.excludedOrphanIds.push(exIndId);
             if (exNid && !state.excludedOrphanIds.includes(exNid)) state.excludedOrphanIds.push(exNid);
             state.orphans = (state.orphans || []).filter(x => String(x.id) !== String(id));
@@ -4337,10 +4337,10 @@ function getFilteredPrisoners() {
       }, 0);
       const newFormNo = String(maxFormNo + 1);
 
-      const resolvedBranch = (memberData.branch || '').trim() || (parentFam ? (parentFam.branch || '') : '');
-      const headFullName = (memberData.fullName || '').trim();
-      const headNid = toEnglishDigits(memberData.nationalId || '').trim();
-      const headMobile = toEnglishDigits(memberData.mobile || '').trim() || (parentFam ? parentFam.mobile : '');
+      const resolvedBranch = String(memberData.branch ?? '').trim() || (parentFam ? (parentFam.branch || '') : '');
+      const headFullName = String(memberData.fullName ?? '').trim();
+      const headNid = toEnglishDigits(String(memberData.nationalId ?? '')).trim();
+      const headMobile = toEnglishDigits(String(memberData.mobile ?? '')).trim() || (parentFam ? parentFam.mobile : '');
       const headDob = memberData.dob || '';
       const headGender = Number(memberData.gender) === 2 ? 2 : 1;
       const headMarital = memberData.marital ? Number(memberData.marital) : 2;
@@ -4393,7 +4393,7 @@ function getFilteredPrisoners() {
         headInd = state.individuals.find(i => String(i.id) === String(memberData.existingId));
       }
       if (!headInd && headNid) {
-        headInd = state.individuals.find(i => toEnglishDigits(i.nationalId || '').trim() === headNid);
+        headInd = state.individuals.find(i => toEnglishDigits(String(i.nationalId ?? '')).trim() === headNid);
       }
 
       const headIndFields = {
@@ -4504,8 +4504,8 @@ function getFilteredPrisoners() {
         for (let i = collectedMembersList.length - 1; i >= 0; i--) {
           const m = collectedMembersList[i];
           const mId = String(m.existingId || '');
-          const mNid = toEnglishDigits(m.nationalId || '').trim();
-          if (removeIds.has(mId) || (mNid && (mNid === headNid || (wifeInd && mNid === toEnglishDigits(wifeInd.nationalId || '').trim())))) {
+          const mNid = toEnglishDigits(String(m.nationalId ?? '')).trim();
+          if (removeIds.has(mId) || (mNid && (mNid === headNid || (wifeInd && mNid === toEnglishDigits(String(wifeInd.nationalId ?? '')).trim())))) {
             collectedMembersList.splice(i, 1);
           }
         }
@@ -4657,8 +4657,8 @@ function getFilteredPrisoners() {
           const tType = data.targetType;
           const tId = data.targetId;
           const newHasDiff = Number(data.hasDiff);
-          const selectedVal = (data.diffType || '').trim();
-          const extraOther = (data.diffOther || '').trim();
+          const selectedVal = String(data.diffType ?? '').trim();
+          const extraOther = String(data.diffOther ?? '').trim();
           const catMap = { 'حركية': 1, 'بصرية': 2, 'سمعية / نطق': 3, 'ذهنية': 4, 'نفسية': 5, 'متعددة': 6, 'أخرى': 7 };
 
           let finalHasDiff = newHasDiff, finalDiffType = 0, finalDiffOther = '';
@@ -4667,7 +4667,7 @@ function getFilteredPrisoners() {
               if (selectedVal === 'أخرى') { finalDiffType = 7; finalDiffOther = extraOther || 'أخرى'; }
               else { finalDiffType = catMap[selectedVal]; finalDiffOther = extraOther || ''; }
             } else if (selectedVal) {
-              const foundKey = Object.keys(state.diffs || {}).find(k => (state.diffs[k] || '').trim() === selectedVal);
+              const foundKey = Object.keys(state.diffs || {}).find(k => String(state.diffs[k] ?? '').trim() === selectedVal);
               finalDiffType = 7;
               finalDiffOther = foundKey ? String(foundKey) : selectedVal;
             } else { finalDiffType = 7; finalDiffOther = extraOther || 'أخرى'; }
@@ -4705,7 +4705,7 @@ function getFilteredPrisoners() {
           const tType = data.targetType;
           const tId = data.targetId;
           const newEdu = Number(data.eduLevel);
-          const newSpec = (data.specCode || '').trim();
+          const newSpec = String(data.specCode ?? '').trim();
           if (tType === 'family') {
             const fam = state.families.find(x => String(x.id) === String(tId));
             if (fam) {
@@ -4745,7 +4745,7 @@ function getFilteredPrisoners() {
           const tType = data.targetType;
           const tId = data.targetId;
           const newWork = Number(data.work);
-          const newJob = (data.jobCode || '').trim();
+          const newJob = String(data.jobCode ?? '').trim();
           if (tType === 'family') {
             const fam = state.families.find(x => String(x.id) === String(tId));
             if (fam) {
@@ -4774,13 +4774,13 @@ function getFilteredPrisoners() {
           const nidRes = validateNationalId(data.nationalId, false);
           if (!nidRes.ok) { err.textContent = nidRes.msg; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
           const nid = nidRes.nid;
-          const oldFamNid = currentFormCtx.item ? (currentFormCtx.item.nationalId || '').trim() : '';
-          const fNo = toEnglishDigits(data.formNo || '').trim();
-          const oldFormNo = currentFormCtx.item ? String(currentFormCtx.item.formNo || '').trim() : '';
-          const dupFormNo = state.families.find(f => fNo && String(f.formNo).trim() === fNo && (!currentFormCtx.item || String(f.id) !== String(currentFormCtx.item.id)));
+          const oldFamNid = currentFormCtx.item ? String(currentFormCtx.item.nationalId ?? '').trim() : '';
+          const fNo = toEnglishDigits(String(data.formNo ?? '')).trim();
+          const oldFormNo = currentFormCtx.item ? String(currentFormCtx.item.formNo ?? '').trim() : '';
+          const dupFormNo = state.families.find(f => fNo && String(f.formNo ?? '').trim() === fNo && (!currentFormCtx.item || String(f.id) !== String(currentFormCtx.item.id)));
           if (dupFormNo) { err.textContent = `رقم الاستمارة (${fNo}) مستخدم مسبقاً لأسرة: ${dupFormNo.head}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-          const famBranch = (data.branch || '').trim();
-          const famDob = (data.dob || '').trim();
+          const famBranch = String(data.branch ?? '').trim();
+          const famDob = String(data.dob ?? '').trim();
           const decHead = findDeceasedByNationalId(nid);
           if (decHead) { err.textContent = `تعذر الحفظ: صاحب رقم الهوية (${nid}) مسجل مسبقاً في سجل الشهداء والمتوفين باسم: ${decHead.name}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
           const dup = state.families.find(f => nid && f.nationalId === nid && (!currentFormCtx.item || String(f.id) !== String(currentFormCtx.item.id)));
@@ -4792,7 +4792,7 @@ function getFilteredPrisoners() {
             const prevRelRaw = row.querySelector('[data-m="relation"]')?.dataset?.prevRel;
             return {
               existingId: row.dataset.indId ? String(row.dataset.indId).trim() : '',
-              fullName: get('fullName').trim(), nationalId: get('nationalId').trim(),
+              fullName: String(get('fullName') ?? '').trim(), nationalId: String(get('nationalId') ?? '').trim(),
               relation: get('relation') !== '' ? Number(get('relation')) : 2,
               prevRelation: prevRelRaw !== undefined && prevRelRaw !== '' ? Number(prevRelRaw) : 2,
               gender: Number(get('gender') || 1), marital: get('marital') ? Number(get('marital')) : '',
@@ -4801,7 +4801,7 @@ function getFilteredPrisoners() {
               work: Number(get('work') || 2), jobCode: get('jobCode'),
               hasDiff: Number(get('hasDiff') || 2), diffType: get('diffOther') ? 7 : 0, diffOther: get('diffOther'),
               isAbroad: Number(get('isAbroad')) === 1 ? 1 : 0,
-              abroadCountry: Number(get('isAbroad')) === 1 ? get('abroadCountry').trim() : ''
+              abroadCountry: Number(get('isAbroad')) === 1 ? String(get('abroadCountry') ?? '').trim() : ''
             };
           }).filter(m => m.fullName);
 
@@ -4815,9 +4815,9 @@ function getFilteredPrisoners() {
 
           // قفل منع التكرار داخل الاستمارة الشاملة ومع قاعدة البيانات
           const allFormPersons = [];
-          if (data.head && data.head.trim()) {
+          if (data.head && String(data.head).trim()) {
             allFormPersons.push({
-              fullName: data.head.trim(),
+              fullName: String(data.head).trim(),
               normName: normalizeCompoundName(data.head),
               nationalId: nid,
               isHead: true,
@@ -4826,7 +4826,7 @@ function getFilteredPrisoners() {
           }
           collectedMembers.forEach(m => {
             allFormPersons.push({
-              fullName: m.fullName.trim(),
+              fullName: String(m.fullName).trim(),
               normName: normalizeCompoundName(m.fullName),
               nationalId: m.nationalId,
               isHead: false,
@@ -4866,7 +4866,7 @@ function getFilteredPrisoners() {
           for (const p of allFormPersons) {
             if (p.nationalId) {
               const dupInDb = state.individuals.find(i => {
-                if (toEnglishDigits(i.nationalId || '').trim() !== p.nationalId) return false;
+                if (toEnglishDigits(String(i.nationalId ?? '')).trim() !== p.nationalId) return false;
                 if (p.existingId && String(i.id) === String(p.existingId)) return false;
                 if (currentFormCtx.item && String(i.formNo) === String(fNo)) {
                   if (p.isHead && isHeadIndividualOfFamily(i, currentFormCtx.item)) return false;
@@ -4903,16 +4903,16 @@ function getFilteredPrisoners() {
           };
 
           // 1. فحص رب الأسرة
-          const headPersonName = (data.head || '').trim() || 'رب الأسرة';
+          const headPersonName = String(data.head ?? '').trim() || 'رب الأسرة';
           const headGenderEl = document.querySelector('#modal-form select[name="gender"]');
-          const headGenderVal = (headGenderEl?.value ?? data.gender ?? '').trim();
+          const headGenderVal = String(headGenderEl?.value ?? data.gender ?? '').trim();
           const headGenderTxt = headGenderEl?.options[headGenderEl.selectedIndex]?.text || '';
           if (!headGenderVal || (headGenderVal !== '1' && headGenderVal !== '2') || headGenderTxt.includes('اختر')) {
             addFamMissing(`رب الأسرة (${headPersonName})`, 'الجنس', headGenderEl);
           }
 
           const headMaritalEl = document.querySelector('#modal-form select[name="marital"]');
-          const headMaritalVal = (headMaritalEl?.value ?? data.marital ?? '').trim();
+          const headMaritalVal = String(headMaritalEl?.value ?? data.marital ?? '').trim();
           const headMaritalTxt = headMaritalEl?.options[headMaritalEl.selectedIndex]?.text || '';
           if (!headMaritalVal || headMaritalVal === '' || headMaritalVal === '0' || isNaN(Number(headMaritalVal)) || headMaritalTxt.includes('اختر')) {
             addFamMissing(`رب الأسرة (${headPersonName})`, 'الحالة الاجتماعية', headMaritalEl);
@@ -4974,9 +4974,9 @@ function getFilteredPrisoners() {
           }
 
           const headIsAbrFlag = Number(data.isAbroad) === 1 ? 1 : 0;
-          const headAbrCountryStr = headIsAbrFlag === 1 ? (data.abroadCountry || '').trim() : '';
+          const headAbrCountryStr = headIsAbrFlag === 1 ? String(data.abroadCountry ?? '').trim() : '';
           collectedMembers.forEach(m => {
-            if (Number(m.relation) === 0 || (nid && m.nationalId && m.nationalId === nid) || (data.head.trim() && normalizeArabic(m.fullName) === normalizeArabic(data.head.trim()))) {
+            if (Number(m.relation) === 0 || (nid && m.nationalId && m.nationalId === nid) || (String(data.head ?? '').trim() && normalizeArabic(m.fullName) === normalizeArabic(String(data.head).trim()))) {
               m.isAbroad = headIsAbrFlag; m.abroadCountry = headAbrCountryStr;
             }
           });
@@ -4987,13 +4987,13 @@ function getFilteredPrisoners() {
           const femalesC = collectedMembers.length ? localCollected.filter(m => m.gender === 2).length : 0;
 
           const famPayload = {
-            formNo: fNo, branch: famBranch, dob: famDob, owner: (data.owner || data.head).trim(),
-            head: data.head.trim(), gender: Number(data.gender) === 2 ? 2 : 1,
+            formNo: fNo, branch: famBranch, dob: famDob, owner: String((data.owner || data.head) ?? '').trim(),
+            head: String(data.head).trim(), gender: Number(data.gender) === 2 ? 2 : 1,
             marital: data.marital ? Number(data.marital) : 2,
             isAbroad: headIsAbrFlag, abroadCountry: headAbrCountryStr,
-            address: (data.address || data.neighborhood || '').trim(),
-            floors: Number(data.floors) || 1, neighborhood: (data.neighborhood || '').trim(),
-            mobile: (data.mobile || '').trim(), nationalId: nid,
+            address: String(data.address || data.neighborhood || '').trim(),
+            floors: Number(data.floors) || 1, neighborhood: String(data.neighborhood ?? '').trim(),
+            mobile: String(data.mobile ?? '').trim(), nationalId: nid,
             units: Number(data.units) || 1, membersCount: mCount, males: malesC, females: femalesC,
             housingType: Number(data.housingType) || 2, tenure: Number(data.tenure) || 1,
             housingNature: Number(data.housingNature) || 1, housingCondition: Number(data.housingCondition) || 1,
@@ -5025,7 +5025,7 @@ function getFilteredPrisoners() {
 
           const existingHeadInd = state.individuals.find(i =>
             String(i.formNo) === String(fNo) &&
-            (Number(i.relation) === 0 || (nid && (i.nationalId || '').trim() === nid))
+            (Number(i.relation) === 0 || (nid && String(i.nationalId ?? '').trim() === nid))
           );
 
           // فحص أفراد الاستمارة الذين تم تعيين علاقتهم كـ "رب الأسرة" (0) لفصلهم في أسرة مستقلة جديدة
@@ -5071,9 +5071,9 @@ function getFilteredPrisoners() {
             const sortedMembers = sortMembersByAgeDesc(nonHeadMembers);
             sortedMembers.forEach(m => {
               let existingInd = (m.existingId ? state.individuals.find(i => String(i.id) === String(m.existingId)) : null) ||
-                (m.nationalId ? state.individuals.find(i => String(i.formNo) === String(fNo) && (i.nationalId || '').trim() === m.nationalId) : null);
+                (m.nationalId ? state.individuals.find(i => String(i.formNo) === String(fNo) && String(i.nationalId ?? '').trim() === String(m.nationalId).trim()) : null);
 
-              const prevMatch = existingInd || prevFamMembers.find(pm => (m.nationalId && (pm.nationalId || '').trim() === m.nationalId));
+              const prevMatch = existingInd || prevFamMembers.find(pm => (m.nationalId && String(pm.nationalId ?? '').trim() === String(m.nationalId).trim()));
               const wasWidow = prevMatch && Number(prevMatch.marital) === 3;
               const memberFields = {
                 formNo: fNo, branch: famBranch, relCode: m.relation, nationalId: m.nationalId,
@@ -5136,7 +5136,7 @@ function getFilteredPrisoners() {
           state.individuals = state.individuals.filter(i => {
             if (String(i.formNo) !== String(fNo)) return true;
             const sid = String(i.id);
-            const snid = (i.nationalId || '').trim();
+            const snid = String(i.nationalId ?? '').trim();
             if (seenFormIds.has(sid)) return false;
             if (snid && seenFormNids.has(snid)) return false;
             seenFormIds.add(sid);
@@ -5158,19 +5158,19 @@ function getFilteredPrisoners() {
           const nidRes = validateNationalId(data.nationalId, false);
           if (!nidRes.ok) { err.textContent = nidRes.msg; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
           const nid = nidRes.nid;
-          const oldIndNid = currentFormCtx.item ? (currentFormCtx.item.nationalId || '').trim() : '';
-          const fNo = toEnglishDigits(data.formNo || '').trim();
+          const oldIndNid = currentFormCtx.item ? String(currentFormCtx.item.nationalId ?? '').trim() : '';
+          const fNo = toEnglishDigits(String(data.formNo ?? '')).trim();
           const decInd = findDeceasedByNationalId(nid);
           if (decInd) { err.textContent = `تعذر الحفظ: صاحب رقم الهوية (${nid}) مسجل مسبقاً في سجل الشهداء والمتوفين باسم: ${decInd.name}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
 
           // قفل منع التكرار عند حفظ فرد جديد/معدل
           if (nid) {
             const dupNid = state.individuals.find(i =>
-              toEnglishDigits(i.nationalId || '').trim() === nid &&
+              toEnglishDigits(String(i.nationalId ?? '')).trim() === nid &&
               (!currentFormCtx.item || String(i.id) !== String(currentFormCtx.item.id))
             );
             if (dupNid) {
-              err.textContent = `يوجد تكرار في بيانات الفرد [${data.fullName.trim()} / ${nid}]، يرجى إزالة التكرار قبل الحفظ`;
+              err.textContent = `يوجد تكرار في بيانات الفرد [${String(data.fullName ?? '').trim()} / ${nid}]، يرجى إزالة التكرار قبل الحفظ`;
               err.classList.remove('hidden');
               err.scrollIntoView({ behavior: 'smooth', block: 'center' });
               return;
@@ -5185,7 +5185,7 @@ function getFilteredPrisoners() {
               (!currentFormCtx.item || String(i.id) !== String(currentFormCtx.item.id))
             );
             if (dupName) {
-              err.textContent = `يوجد تكرار في بيانات الفرد [${data.fullName.trim()}]، يرجى إزالة التكرار قبل الحفظ`;
+              err.textContent = `يوجد تكرار في بيانات الفرد [${String(data.fullName ?? '').trim()}]، يرجى إزالة التكرار قبل الحفظ`;
               err.classList.remove('hidden');
               err.scrollIntoView({ behavior: 'smooth', block: 'center' });
               return;
@@ -5211,11 +5211,11 @@ function getFilteredPrisoners() {
             }
           };
 
-          const indPersonName = (data.fullName || '').trim() || 'الفرد';
+          const indPersonName = String(data.fullName ?? '').trim() || 'الفرد';
 
           // الجنس
           const indGenderEl = document.querySelector('#modal-form select[name="gender"]');
-          const indGenderVal = (indGenderEl?.value ?? data.gender ?? '').trim();
+          const indGenderVal = String(indGenderEl?.value ?? data.gender ?? '').trim();
           const indGenderTxt = indGenderEl?.options[indGenderEl.selectedIndex]?.text || '';
           if (!indGenderVal || (indGenderVal !== '1' && indGenderVal !== '2') || indGenderTxt.includes('اختر')) {
             addIndMissing(indPersonName, 'الجنس', indGenderEl);
@@ -5223,20 +5223,20 @@ function getFilteredPrisoners() {
 
           // صلة القرابة برب الأسرة
           const indRelEl = document.querySelector('#modal-form select[name="relation"]');
-          const indRelVal = (indRelEl?.value ?? data.relation ?? '').trim();
+          const indRelVal = String(indRelEl?.value ?? data.relation ?? '').trim();
           const indRelTxt = indRelEl?.options[indRelEl.selectedIndex]?.text || '';
           if (!indRelVal || indRelVal === '' || isNaN(Number(indRelVal)) || indRelTxt.includes('اختر')) {
             addIndMissing(indPersonName, 'صلة القرابة برب الأسرة', indRelEl);
           }
 
           // الحالة الاجتماعية لمن عمره 16 فأكثر
-          const indDobVal = (data.dob || '').trim();
+          const indDobVal = String(data.dob ?? '').trim();
           const indCalcAgeVal = calcAgeFromDob(indDobVal);
           const indAgeVal = indCalcAgeVal !== null ? indCalcAgeVal : Number(data.age || 0);
 
           if (indAgeVal >= 16) {
             const indMarEl = document.querySelector('#modal-form select[name="marital"]');
-            const indMarVal = (indMarEl?.value ?? data.marital ?? '').trim();
+            const indMarVal = String(indMarEl?.value ?? data.marital ?? '').trim();
             const indMarTxt = indMarEl?.options[indMarEl.selectedIndex]?.text || '';
             if (!indMarVal || indMarVal === '' || indMarVal === '0' || isNaN(Number(indMarVal)) || indMarTxt.includes('اختر')) {
               addIndMissing(indPersonName, 'الحالة الاجتماعية (16 سنة فأكثر)', indMarEl);
@@ -5261,14 +5261,14 @@ function getFilteredPrisoners() {
           }
 
           const parentFam = state.families.find(f => String(f.formNo) === String(fNo));
-          const resolvedBranch = (data.branch || '').trim() || (parentFam ? (parentFam.branch || '') : '');
-          const indDob = (data.dob || '').trim();
+          const resolvedBranch = String(data.branch ?? '').trim() || (parentFam ? (parentFam.branch || '') : '');
+          const indDob = String(data.dob ?? '').trim();
           const calcAge = calcAgeFromDob(indDob);
           const isAbroadVal = Number(data.isAbroad) === 1 ? 1 : 0;
-          const abroadCountryVal = isAbroadVal === 1 ? (data.abroadCountry || '').trim() : '';
+          const abroadCountryVal = isAbroadVal === 1 ? String(data.abroadCountry ?? '').trim() : '';
           const indPayload = {
-            formNo: fNo, branch: resolvedBranch, nationalId: nid, fullName: data.fullName.trim(),
-            mobile: (data.mobile || '').trim(),
+            formNo: fNo, branch: resolvedBranch, nationalId: nid, fullName: String(data.fullName).trim(),
+            mobile: String(data.mobile ?? '').trim(),
             relation: data.relation !== '' ? Number(data.relation) : 2, gender: Number(data.gender) || 1,
             marital: data.marital ? Number(data.marital) : '', isAbroad: isAbroadVal, abroadCountry: abroadCountryVal,
             dob: indDob, age: calcAge !== null ? calcAge : (Number(data.age) || 0),
@@ -5346,8 +5346,8 @@ function getFilteredPrisoners() {
             return;
           }
 
-          const oldNid = (currentFormCtx.item && currentFormCtx.item.id) ? (currentFormCtx.item.nationalId || '').trim() : '';
-          const decPayload = { recNo: (data.recNo || '').trim(), status: (data.status || 'شهيد').trim(), name: (data.name || '').trim(), nationalId: nidRes.nid, date: (data.date || '').trim(), place: (data.place || '').trim(), desc: (data.desc || '').trim() };
+          const oldNid = (currentFormCtx.item && currentFormCtx.item.id) ? String(currentFormCtx.item.nationalId ?? '').trim() : '';
+          const decPayload = { recNo: String(data.recNo ?? '').trim(), status: String(data.status || 'شهيد').trim(), name: String(data.name ?? '').trim(), nationalId: nidRes.nid, date: String(data.date ?? '').trim(), place: String(data.place ?? '').trim(), desc: String(data.desc ?? '').trim() };
           let targetDec;
           if (currentFormCtx.item && currentFormCtx.item.id) {
             reqType = 'update'; reqOldData = JSON.parse(JSON.stringify(currentFormCtx.item));
@@ -5379,9 +5379,9 @@ function getFilteredPrisoners() {
           if (!nidRes.ok) { err.textContent = nidRes.msg; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
           const decInj = findDeceasedByNationalId(nidRes.nid);
           if (decInj) { err.textContent = `تعذر الحفظ: صاحب رقم الهوية (${nidRes.nid}) مسجل مسبقاً في سجل الشهداء والمتوفين باسم: ${decInj.name}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-          const oldNid = currentFormCtx.item ? (currentFormCtx.item.nationalId || '').trim() : '';
+          const oldNid = currentFormCtx.item ? String(currentFormCtx.item.nationalId ?? '').trim() : '';
           const defaultInjStatus = currentFormCtx.type === 'prisoner' ? 'أسير' : 'مصاب';
-          let autoRecNo = (data.recNo || '').trim();
+          let autoRecNo = String(data.recNo ?? '').trim();
           if (currentFormCtx.type === 'prisoner') {
             const prisCount = (state.injured || []).filter(m => normalizeArabic(m.status || m.state || '').includes('اسير')).length;
             autoRecNo = currentFormCtx.item ? (currentFormCtx.item.recNo || prisCount) : (prisCount + 1);
@@ -5391,12 +5391,12 @@ function getFilteredPrisoners() {
           }
           const injPayload = {
             recNo: autoRecNo,
-            status: currentFormCtx.type === 'prisoner' ? 'أسير' : (data.status || defaultInjStatus).trim(),
-            name: (data.name || '').trim(),
+            status: currentFormCtx.type === 'prisoner' ? 'أسير' : String(data.status || defaultInjStatus).trim(),
+            name: String(data.name ?? '').trim(),
             nationalId: nidRes.nid,
-            date: (data.date || '').trim(),
-            place: (data.place || '').trim(),
-            desc: (data.desc || '').trim()
+            date: String(data.date ?? '').trim(),
+            place: String(data.place ?? '').trim(),
+            desc: String(data.desc ?? '').trim()
           };
           let targetInj;
           if (currentFormCtx.item) {
@@ -5420,29 +5420,29 @@ function getFilteredPrisoners() {
           if (!nidRes.ok) { err.textContent = nidRes.msg; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
           const calcAge = data.dob ? calcAgeFromDob(toEnglishDigits(data.dob)) : (currentFormCtx.item?.age ?? '');
           const orpPayload = {
-            recNo: (data.recNo || '').trim(),
-            formNo: (data.formNo || '').trim(),
-            branch: (data.branch || '').trim(),
-            fullName: (data.fullName || '').trim(),
+            recNo: String(data.recNo ?? '').trim(),
+            formNo: String(data.formNo ?? '').trim(),
+            branch: String(data.branch ?? '').trim(),
+            fullName: String(data.fullName ?? '').trim(),
             nationalId: nidRes.nid,
-            dob: (data.dob || '').trim(),
+            dob: String(data.dob ?? '').trim(),
             age: calcAge !== null && calcAge !== undefined ? String(calcAge) : '',
-            gender: (data.gender || '1').trim(),
-            orphanType: (data.orphanType || 'يتيم الأب').trim(),
-            deceasedId: (data.deceasedId || '').trim(),
-            deceasedName: (data.deceasedName || '').trim(),
-            deathCause: (data.deathCause || 'شهيد').trim(),
-            deathDate: (data.deathDate || '').trim(),
-            guardianName: (data.guardianName || '').trim(),
-            guardianRel: (data.guardianRel || 'الأم').trim(),
-            guardianWomanId: (data.guardianWomanId || '').trim(),
-            mobile: toEnglishDigits(data.mobile || '').trim(),
-            eduStage: (data.eduStage || 'ابتدائي').trim(),
-            sponsorshipStatus: (data.sponsorshipStatus || 'غير مكفول').trim(),
-            sponsorName: (data.sponsorName || '').trim(),
-            sponsorshipAmount: toEnglishDigits(data.sponsorshipAmount || '').trim(),
-            healthNotes: (data.healthNotes || '').trim(),
-            adultStatus: (data.adultStatus || '').trim(),
+            gender: String(data.gender || '1').trim(),
+            orphanType: String(data.orphanType || 'يتيم الأب').trim(),
+            deceasedId: String(data.deceasedId ?? '').trim(),
+            deceasedName: String(data.deceasedName ?? '').trim(),
+            deathCause: String(data.deathCause || 'شهيد').trim(),
+            deathDate: String(data.deathDate ?? '').trim(),
+            guardianName: String(data.guardianName ?? '').trim(),
+            guardianRel: String(data.guardianRel || 'الأم').trim(),
+            guardianWomanId: String(data.guardianWomanId ?? '').trim(),
+            mobile: toEnglishDigits(String(data.mobile ?? '')).trim(),
+            eduStage: String(data.eduStage || 'ابتدائي').trim(),
+            sponsorshipStatus: String(data.sponsorshipStatus || 'غير مكفول').trim(),
+            sponsorName: String(data.sponsorName ?? '').trim(),
+            sponsorshipAmount: toEnglishDigits(String(data.sponsorshipAmount ?? '')).trim(),
+            healthNotes: String(data.healthNotes ?? '').trim(),
+            adultStatus: String(data.adultStatus ?? '').trim(),
             sourceIndId: currentFormCtx.item?.sourceIndId || ''
           };
           let targetOrp;
@@ -5463,10 +5463,10 @@ function getFilteredPrisoners() {
         } else if (currentFormCtx.type === 'woman') {
           const nidRes = validateNationalId(data.nationalId, false);
           if (!nidRes.ok) { err.textContent = nidRes.msg; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-          const womDup = (state.women || []).find(w => nidRes.nid && (w.nationalId || '').trim() === nidRes.nid && (!currentFormCtx.item || String(w.id) !== String(currentFormCtx.item.id)));
+          const womDup = (state.women || []).find(w => nidRes.nid && String(w.nationalId ?? '').trim() === nidRes.nid && (!currentFormCtx.item || String(w.id) !== String(currentFormCtx.item.id)));
           if (womDup) { err.textContent = `رقم الهوية (${nidRes.nid}) مسجل مسبقاً للسيدة: ${womDup.name}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-          const oldNid = currentFormCtx.item ? (currentFormCtx.item.nationalId || '').trim() : '';
-          const womPayload = { name: (data.name || '').trim(), nationalId: nidRes.nid, status: (data.status || 'ارملة').trim(), notes: (data.notes || '').trim() };
+          const oldNid = currentFormCtx.item ? String(currentFormCtx.item.nationalId ?? '').trim() : '';
+          const womPayload = { name: String(data.name ?? '').trim(), nationalId: nidRes.nid, status: String(data.status || 'ارملة').trim(), notes: String(data.notes ?? '').trim() };
           let targetWom;
           if (currentFormCtx.item) {
             reqType = 'update'; reqOldData = JSON.parse(JSON.stringify(currentFormCtx.item));
@@ -5487,13 +5487,13 @@ function getFilteredPrisoners() {
           const abrNid = nidRes.nid;
           const decAbr = findDeceasedByNationalId(abrNid);
           if (decAbr) { err.textContent = `تعذر الحفظ: صاحب رقم الهوية (${abrNid}) مسجل مسبقاً في سجل الشهداء والمتوفين باسم: ${decAbr.name}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-          const abrDup = (state.abroad || []).find(a => abrNid && (a.nationalId || '').trim() === abrNid && (!currentFormCtx.item || String(a.id) !== String(currentFormCtx.item.id)));
+          const abrDup = (state.abroad || []).find(a => abrNid && String(a.nationalId ?? '').trim() === abrNid && (!currentFormCtx.item || String(a.id) !== String(currentFormCtx.item.id)));
           if (abrDup) { err.textContent = `رقم الهوية (${abrNid}) مسجل مسبقاً في خارج البلاد باسم: ${abrDup.name}`; err.classList.remove('hidden'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-          const abrNameTrim = (data.name || '').trim();
-          const abrBranchVal = (data.branch || '').trim();
-          const oldNid = currentFormCtx.item ? (currentFormCtx.item.nationalId || '').trim() : '';
+          const abrNameTrim = String(data.name ?? '').trim();
+          const abrBranchVal = String(data.branch ?? '').trim();
+          const oldNid = currentFormCtx.item ? String(currentFormCtx.item.nationalId ?? '').trim() : '';
           const recNoVal = Number(data.recNo) || getNextAbroadRecNo();
-          const abrPayload = { recNo: recNoVal, branch: abrBranchVal, name: abrNameTrim, nationalId: abrNid, gender: Number(data.gender) === 2 ? 2 : 1, country: (data.country || '').trim() };
+          const abrPayload = { recNo: recNoVal, branch: abrBranchVal, name: abrNameTrim, nationalId: abrNid, gender: Number(data.gender) === 2 ? 2 : 1, country: String(data.country ?? '').trim() };
           let targetAbr;
           if (currentFormCtx.item) {
             reqType = 'update'; reqOldData = JSON.parse(JSON.stringify(currentFormCtx.item));
